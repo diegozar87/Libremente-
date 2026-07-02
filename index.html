@@ -1,0 +1,1993 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+  <meta name="theme-color" content="#0D1117"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-title" content="LibreMente"/>
+  <link rel="icon" href="favicon.ico"/>
+  <link rel="apple-touch-icon" href="logo192.png"/>
+  <title>LibreMente</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{background:#0D1117;font-family:'Inter','Segoe UI',sans-serif;color:#E2E8F0;padding-bottom:80px;}
+    /* AUTH */
+    .auth-screen{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;}
+    .auth-logo{font-size:36px;font-weight:800;margin-bottom:6px;letter-spacing:-1px;}
+    .auth-logo span{color:#4ECDC4;}
+    .auth-sub{color:#9AA3AF;font-size:13px;margin-bottom:32px;}
+    .auth-card{background:#1C2333;border:1px solid #263150;border-radius:20px;padding:28px;width:100%;max-width:380px;}
+    .auth-title{font-size:20px;font-weight:700;margin-bottom:20px;text-align:center;}
+    .auth-tabs{display:flex;gap:4px;background:#0D1117;border-radius:10px;padding:4px;margin-bottom:20px;}
+    .auth-tab{flex:1;text-align:center;padding:8px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:500;color:#B0BAC8;border:none;background:transparent;}
+    .auth-tab.active{background:#4ECDC4;color:#0D1117;font-weight:700;}
+    .auth-error{background:#FF6B6B18;border:1px solid #FF6B6B44;border-radius:10px;padding:10px 14px;font-size:13px;color:#FF6B6B;margin-bottom:12px;}
+    .auth-success{background:#56D36418;border:1px solid #56D36444;border-radius:10px;padding:10px 14px;font-size:13px;color:#56D364;margin-bottom:12px;}
+    /* LAYOUT */
+    .header{background:#161B25;border-bottom:1px solid #263150;padding:14px 20px;}
+    .header-top{display:flex;justify-content:space-between;align-items:center;}
+    .logo{font-size:22px;font-weight:800;letter-spacing:-0.5px;}
+    .logo span{color:#4ECDC4;}
+    .subtitle{color:#9AA3AF;font-size:11px;}
+    .month-nav{display:flex;align-items:center;gap:10px;margin-top:10px;background:#0D1117;border-radius:10px;padding:6px 12px;}
+    .month-nav button{background:none;border:none;color:#4ECDC4;font-size:20px;cursor:pointer;padding:0 4px;}
+    .month-nav span{flex:1;text-align:center;font-size:14px;font-weight:600;}
+    .month-badge{font-size:10px;padding:2px 8px;border-radius:20px;margin-left:6px;}
+    .badge-current{background:#4ECDC422;color:#4ECDC4;}
+    .badge-past{background:#26315088;color:#B0BAC8;}
+    .tabs{background:#161B25;border-bottom:1px solid #263150;padding:10px 20px;display:flex;gap:6px;overflow-x:auto;}
+    .tab{background:transparent;color:#B0BAC8;border:none;border-radius:8px;padding:8px 14px;font-weight:400;cursor:pointer;font-size:13px;white-space:nowrap;}
+    .tab.active{background:#4ECDC4;color:#0D1117;font-weight:700;}
+    .content{padding:18px 20px;max-width:860px;margin:0 auto;}
+    .card{background:#1C2333;border:1px solid #263150;border-radius:16px;padding:18px;margin-bottom:14px;}
+    .kpi{background:#1C2333;border:1px solid #263150;border-radius:16px;padding:16px;text-align:center;}
+    .kpi-label{font-size:11px;color:#B0BAC8;text-transform:uppercase;letter-spacing:.7px;margin-bottom:6px;}
+    .kpi-value{font-size:19px;font-weight:800;}
+    .progress-bg{background:#263150;border-radius:6px;height:8px;overflow:hidden;margin-bottom:4px;}
+    .progress-fill{height:100%;border-radius:6px;transition:width .4s;}
+    .progress-labels{display:flex;justify-content:space-between;font-size:11px;color:#9AA3AF;}
+    .btn{border:none;border-radius:10px;padding:10px 18px;font-weight:700;cursor:pointer;font-size:14px;}
+    .btn-accent{background:#4ECDC4;color:#0D1117;}
+    .btn-ghost{background:transparent;color:#B0BAC8;border:1px solid #263150;}
+    .btn-danger{background:#FF6B6B22;color:#FF6B6B;border:1px solid #FF6B6B44;}
+    .btn-sm{padding:6px 12px;font-size:12px;}
+    .fab-main{position:fixed;bottom:24px;right:24px;z-index:50;background:#4ECDC4;color:#0D1117;border:none;border-radius:50%;width:58px;height:58px;font-size:28px;cursor:pointer;box-shadow:0 4px 20px #4ECDC466;display:flex;align-items:center;justify-content:center;transition:transform .2s;}
+    .fab-main.open{transform:rotate(45deg);}
+    .fab-option-cargar{position:fixed;bottom:102px;right:24px;z-index:50;display:flex;align-items:center;gap:10px;}
+    .fab-option-check{position:fixed;bottom:164px;right:24px;z-index:50;display:flex;align-items:center;gap:10px;}
+    .fab-option-cargar.hidden,.fab-option-check.hidden{display:none;}
+    .fab-option-btn{border:none;border-radius:50%;width:48px;height:48px;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 12px #00000066;flex-shrink:0;}
+    .fab-option-label{font-size:12px;font-weight:700;background:#1C2333;color:#E2E8F0;border:1px solid #263150;padding:6px 14px;border-radius:20px;white-space:nowrap;box-shadow:0 2px 8px #00000044;}
+    .modal-bg{position:fixed;inset:0;background:#00000099;z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;}
+    .modal{background:#1C2333;border:1px solid #263150;border-radius:20px;padding:24px;width:100%;max-width:420px;max-height:90vh;overflow-y:auto;}
+    .modal-title{font-size:18px;font-weight:700;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;}
+    .close-btn{background:none;border:none;color:#9AA3AF;font-size:24px;cursor:pointer;}
+    .form-group{margin-bottom:12px;}
+    .form-label{font-size:12px;color:#B0BAC8;margin-bottom:5px;display:block;}
+    .input{background:#0D1117;border:1px solid #263150;border-radius:10px;color:#E2E8F0;padding:10px 14px;font-size:14px;outline:none;width:100%;}
+    select.input option{background:#1C2333;}
+    .row{display:flex;gap:10px;align-items:center;}
+    .cat-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #263150;}
+    .cat-icon-box{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+    .gasto-item{display:flex;align-items:center;gap:12px;background:#1C2333;border:1px solid #263150;border-radius:12px;padding:12px 16px;margin-bottom:8px;}
+    .badge-warn{color:#FF6B6B;font-weight:700;}
+    .badge-ok{color:#56D364;font-weight:700;}
+    .badge-gold{color:#F0B429;font-weight:700;}
+    .badge-accent{color:#4ECDC4;font-weight:700;}
+    .muted{color:#9AA3AF;}
+    .text-sub{color:#B0BAC8;}
+    .preview-box{background:#0D1117;border-radius:10px;padding:10px 14px;margin-top:8px;}
+    .section-title{font-weight:600;font-size:15px;margin-bottom:14px;}
+    .tip-row{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #263150;}
+    .pot-total{margin-top:12px;padding:10px 14px;background:#F0B42922;border-radius:10px;display:flex;justify-content:space-between;}
+    .proj-row{display:flex;align-items:center;gap:12px;margin-bottom:10px;}
+    .proj-label{width:50px;font-size:12px;color:#B0BAC8;}
+    .proj-bar-bg{flex:1;background:#263150;border-radius:6px;height:10px;overflow:hidden;}
+    .proj-bar-fill{height:100%;background:#4ECDC4;border-radius:6px;}
+    .proj-val{font-size:13px;font-weight:700;color:#4ECDC4;width:100px;text-align:right;}
+    .empty-state{text-align:center;color:#9AA3AF;padding:40px;}
+    .ingreso-card{background:#1A5C5855;border:1px solid #4ECDC444;border-radius:16px;padding:18px;margin-bottom:14px;}
+    .ingreso-total{display:flex;gap:16px;flex-wrap:wrap;align-items:center;}
+    .ingreso-big{font-size:24px;font-weight:800;color:#4ECDC4;}
+    .op{color:#9AA3AF;font-size:22px;}
+    .alert-box{border-radius:12px;padding:14px 16px;margin-bottom:14px;display:flex;gap:10px;align-items:flex-start;}
+    .alert-warn{background:#FF6B6B18;border:1px solid #FF6B6B55;}
+    .alert-ok{background:#56D36418;border:1px solid #56D36455;}
+    .alert-cat{background:#FF6B6B12;border:1px solid #FF6B6B33;border-radius:10px;padding:8px 12px;margin-top:8px;font-size:12px;color:#FF6B6B;display:flex;gap:8px;align-items:center;}
+    .icon-picker{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;}
+    .icon-opt{font-size:22px;padding:6px;border-radius:8px;cursor:pointer;border:2px solid transparent;}
+    .icon-opt.selected{border-color:#4ECDC4;background:#4ECDC422;}
+    .rubro-item{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #263150;}
+    .meta-card{background:#1C2333;border:1px solid #263150;border-radius:16px;padding:18px;margin-bottom:14px;}
+    .meta-progress-bg{background:#263150;border-radius:8px;height:12px;overflow:hidden;margin:10px 0 6px;}
+    .meta-progress-fill{height:100%;border-radius:8px;transition:width .6s;}
+    .deposito-item{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #263150;font-size:13px;}
+    .entidad-badge{background:#263150;color:#B0BAC8;padding:2px 8px;border-radius:20px;font-size:11px;}
+    .distribuir-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #263150;}
+    .sync-indicator{font-size:11px;color:#9AA3AF;display:flex;align-items:center;gap:4px;}
+    .sync-dot{width:6px;height:6px;border-radius:50%;background:#56D364;}
+    .sync-dot.syncing{background:#F0B429;animation:pulse 1s infinite;}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+    /* ONBOARDING */
+    .onboarding-screen{position:fixed;inset:0;background:#0D1117;z-index:200;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0);}
+    .ob-header{padding:20px 24px;display:flex;justify-content:space-between;align-items:center;}
+    .ob-steps{display:flex;gap:6px;}
+    .ob-step{width:28px;height:4px;border-radius:2px;background:#263150;}
+    .ob-step.active{background:#4ECDC4;}
+    .ob-step.done{background:#56D364;}
+    .ob-skip{background:none;border:none;color:#9AA3AF;font-size:13px;cursor:pointer;}
+    .ob-body{flex:1;padding:20px 24px;display:flex;flex-direction:column;justify-content:flex-start;overflow-y:auto;}
+    .ob-icon{font-size:64px;text-align:center;margin-bottom:20px;}
+    .ob-title{font-size:24px;font-weight:800;text-align:center;margin-bottom:12px;line-height:1.2;}
+    .ob-desc{font-size:15px;color:#B0BAC8;text-align:center;line-height:1.6;margin-bottom:24px;}
+    .ob-input-area{background:#1C2333;border:1px solid #263150;border-radius:16px;padding:18px;margin-bottom:16px;}
+    .ob-input-label{font-size:13px;color:#B0BAC8;margin-bottom:8px;}
+    .ob-preview{background:#0D1117;border-radius:10px;padding:10px 14px;margin-top:10px;font-size:13px;color:#B0BAC8;text-align:center;}
+    .ob-footer{padding:16px 24px;padding-bottom:env(safe-area-inset-bottom,24px);}
+    .ob-btn{width:100%;padding:16px;border:none;border-radius:14px;font-size:16px;font-weight:700;cursor:pointer;}
+    .ob-btn-primary{background:#4ECDC4;color:#0D1117;}
+    .ob-btn-secondary{background:#1C2333;color:#B0BAC8;border:1px solid #263150;margin-top:10px;}
+    .ob-cat-list{display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 420px);overflow-y:auto;padding-right:4px;}
+    .ob-cat-item{background:#0D1117;border:1px solid #263150;border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:8px;}
+    .ob-cat-name{flex:1;min-width:0;background:transparent;border:none;color:#E2E8F0;font-size:14px;outline:none;overflow:hidden;text-overflow:ellipsis;}
+    .ob-cat-budget-input{width:90px;flex-shrink:0;background:#1C2333;border:1px solid #263150;border-radius:8px;color:#E2E8F0;padding:6px 8px;font-size:13px;outline:none;text-align:right;}
+    .ob-budget-bar{height:6px;background:#263150;border-radius:3px;overflow:hidden;margin-top:8px;}
+    .ob-budget-fill{height:100%;border-radius:3px;transition:width .3s;}
+    .ob-add-cat{background:none;border:2px dashed #263150;border-radius:12px;padding:12px;width:100%;color:#9AA3AF;font-size:13px;cursor:pointer;margin-top:8px;}
+    /* TOOLTIPS */
+    .tooltip-overlay{position:fixed;inset:0;background:#00000088;z-index:150;display:flex;align-items:flex-end;justify-content:center;padding:20px;}
+    .tooltip-card{background:#1C2333;border:1px solid #4ECDC444;border-radius:20px;padding:24px;width:100%;max-width:400px;margin-bottom:20px;}
+    .tooltip-icon{font-size:40px;text-align:center;margin-bottom:12px;}
+    .tooltip-title{font-size:17px;font-weight:700;text-align:center;margin-bottom:8px;}
+    .tooltip-desc{font-size:14px;color:#B0BAC8;text-align:center;line-height:1.6;margin-bottom:20px;}
+    .tooltip-btn{width:100%;padding:14px;background:#4ECDC4;color:#0D1117;border:none;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;}
+
+    /* INSTALL BANNER */
+    .install-banner{position:fixed;bottom:0;left:0;right:0;z-index:90;background:#1C2333;border-top:1px solid #4ECDC444;padding:14px 20px;padding-bottom:env(safe-area-inset-bottom,14px);}
+    .install-banner-inner{display:flex;gap:12px;align-items:center;max-width:860px;margin:0 auto;}
+    .install-banner-icon{font-size:28px;flex-shrink:0;}
+    .install-banner-text{flex:1;}
+    .install-banner-title{font-size:13px;font-weight:700;color:#E2E8F0;margin-bottom:2px;}
+    .install-banner-desc{font-size:11px;color:#B0BAC8;line-height:1.4;}
+    .install-banner-close{background:none;border:none;color:#9AA3AF;font-size:22px;cursor:pointer;flex-shrink:0;padding:0 4px;}
+    .install-banner-btn{background:#4ECDC4;color:#0D1117;border:none;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0;}
+
+    .password-wrap{position:relative;width:100%;}
+    .password-wrap .input{padding-right:44px;}
+    .eye-btn{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:#9AA3AF;cursor:pointer;font-size:18px;padding:4px;}
+    .hidden{display:none;}
+  </style>
+<!-- Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-XXXXXXXXXX');
+</script>
+</head>
+<body>
+
+<!-- Auth Screen -->
+<div id="auth-screen" class="auth-screen">
+  <div class="auth-logo"><span>Libre</span>Mente</div>
+  <div class="auth-sub">Tu control financiero personal</div>
+  <div class="auth-card">
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchAuthTab('login')">Iniciar sesión</button>
+      <button class="auth-tab" onclick="switchAuthTab('register')">Crear cuenta</button>
+    </div>
+    <div id="auth-error" class="auth-error hidden"></div>
+    <div id="auth-success" class="auth-success hidden"></div>
+    <div id="auth-login">
+      <div class="form-group"><label class="form-label">Email</label>
+        <input class="input" type="email" id="login-email" placeholder="tu@email.com"></div>
+      <div class="form-group"><label class="form-label">Contraseña</label>
+        <div class="password-wrap">
+          <input class="input" type="password" id="login-pass" placeholder="••••••••">
+          <button class="eye-btn" onclick="togglePass('login-pass',this)" type="button">👁️</button>
+        </div></div>
+      <button class="btn btn-accent" style="width:100%;margin-top:4px" onclick="doLogin()">Entrar</button>
+      <div style="text-align:center;margin-top:12px">
+        <button onclick="doForgotPassword()" style="background:none;border:none;color:#B0BAC8;font-size:12px;cursor:pointer">¿Olvidaste tu contraseña?</button>
+      </div>
+    </div>
+    <div id="auth-register" class="hidden">
+      <div class="form-group"><label class="form-label">Email</label>
+        <input class="input" type="email" id="reg-email" placeholder="tu@email.com"></div>
+      <div class="form-group"><label class="form-label">Contraseña</label>
+        <div class="password-wrap">
+          <input class="input" type="password" id="reg-pass" placeholder="Mínimo 6 caracteres">
+          <button class="eye-btn" onclick="togglePass('reg-pass',this)" type="button">👁️</button>
+        </div></div>
+      <div class="form-group"><label class="form-label">Repetí la contraseña</label>
+        <div class="password-wrap">
+          <input class="input" type="password" id="reg-pass2" placeholder="••••••••">
+          <button class="eye-btn" onclick="togglePass('reg-pass2',this)" type="button">👁️</button>
+        </div></div>
+      <button class="btn btn-accent" style="width:100%;margin-top:4px" onclick="doRegister()">Crear cuenta</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reset Password Screen -->
+<div id="reset-screen" class="auth-screen hidden">
+  <div class="auth-logo"><span>Libre</span>Mente</div>
+  <div class="auth-sub">Restablecer contraseña</div>
+  <div class="auth-card">
+    <div style="text-align:center;font-size:36px;margin-bottom:12px">🔐</div>
+    <div id="reset-error" class="auth-error hidden"></div>
+    <div id="reset-success" class="auth-success hidden"></div>
+    <div class="form-group"><label class="form-label">Nueva contraseña</label>
+      <div class="password-wrap">
+        <input class="input" type="password" id="reset-pass" placeholder="Mínimo 6 caracteres">
+        <button class="eye-btn" onclick="togglePass('reset-pass',this)" type="button">👁️</button>
+      </div></div>
+    <div class="form-group"><label class="form-label">Repetí la contraseña</label>
+      <div class="password-wrap">
+        <input class="input" type="password" id="reset-pass2" placeholder="••••••••">
+        <button class="eye-btn" onclick="togglePass('reset-pass2',this)" type="button">👁️</button>
+      </div></div>
+    <button class="btn btn-accent" style="width:100%;margin-top:4px" onclick="doResetPassword()">Guardar nueva contraseña</button>
+  </div>
+</div>
+
+<!-- App -->
+<div id="app-screen" class="hidden">
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <div class="logo"><span>Libre</span>Mente</div>
+        <div class="subtitle" id="user-email-display"></div>
+      </div>
+      <div class="row" style="gap:8px">
+        <div class="sync-indicator"><div class="sync-dot" id="sync-dot"></div><span id="sync-label">Sincronizado</span></div>
+        <button class="btn btn-ghost btn-sm" onclick="openModal('modal-presupuesto')" style="font-size:12px" title="Editar presupuesto">✏️</button>
+        <button class="btn btn-ghost btn-sm" onclick="openModal('modal-perfil')" style="font-size:12px" title="Mi perfil">👤</button>
+        <button class="btn btn-ghost btn-sm" onclick="doLogout()" style="font-size:12px">Salir</button>
+      </div>
+    </div>
+    <div class="month-nav">
+      <button onclick="prevMes()">‹</button>
+      <span id="mes-label"></span>
+      <button onclick="nextMes()">›</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="setTab('resumen',this)">Resumen</button>
+    <button class="tab" onclick="setTab('ingresos',this)">Ingresos</button>
+    <button class="tab" onclick="setTab('categorias',this)">Categorías</button>
+    <button class="tab" onclick="setTab('gastos',this)">Gastos</button>
+    <button class="tab" onclick="setTab('proyeccion',this)">Proyección</button>
+    <button class="tab" onclick="setTab('metas',this)">🎯 Metas</button>
+  </div>
+
+  <div class="content">
+    <div id="tab-resumen"></div>
+    <div id="tab-ingresos" class="hidden"></div>
+    <div id="tab-categorias" class="hidden"></div>
+    <div id="tab-gastos" class="hidden"></div>
+    <div id="tab-proyeccion" class="hidden"></div>
+    <div id="tab-metas" class="hidden"></div>
+  </div>
+
+  <div class="fab-option-check hidden" id="fab-option-check" onclick="fabAction('modal-check')">
+    <span class="fab-option-label">¿Puedo gastar?</span>
+    <button class="fab-option-btn" style="background:#F0B429;color:#0D1117">🔍</button>
+  </div>
+  <div class="fab-option-cargar hidden" id="fab-option-cargar" onclick="fabAction('modal-gasto')">
+    <span class="fab-option-label">Cargar gasto</span>
+    <button class="fab-option-btn" style="background:#4ECDC4;color:#0D1117">💸</button>
+  </div>
+  <button class="fab-main" id="fab-main" onclick="toggleFab()">+</button>
+</div>
+
+<!-- Modales -->
+<div id="modal-gasto" class="modal-bg hidden">
+  <div class="modal">
+    <div class="modal-title">Cargar gasto <button class="close-btn" onclick="closeModal('modal-gasto')">×</button></div>
+    <div class="form-group"><label class="form-label">Categoría</label>
+      <select class="input" id="gasto-cat" onchange="onCatChange()"></select></div>
+    <div class="form-group hidden" id="subcat-group"><label class="form-label">Subcategoría</label>
+      <select class="input" id="gasto-subcat"></select></div>
+    <div class="form-group"><label class="form-label">Descripción (opcional)</label>
+      <input class="input" type="text" id="gasto-desc" placeholder="Ej: compra del mes"></div>
+    <div class="form-group"><label class="form-label">Monto ($)</label>
+      <input class="input" type="number" id="gasto-monto" placeholder="0" oninput="updateGastoPreview()"></div>
+    <div class="form-group"><label class="form-label">Fecha</label>
+      <input class="input" type="date" id="gasto-fecha"></div>
+    <div class="preview-box" id="gasto-preview"></div>
+    <br><button class="btn btn-accent" style="width:100%" onclick="saveGasto()">Confirmar gasto</button>
+  </div>
+</div>
+
+<div id="modal-sueldo" class="modal-bg hidden">
+  <div class="modal" style="max-width:360px">
+    <div class="modal-title"><span id="sueldo-title">Sueldo</span><button class="close-btn" onclick="closeModal('modal-sueldo')">×</button></div>
+    <input class="input" type="number" id="sueldo-input" placeholder="Monto en $">
+    <br><br>
+    <div class="row">
+      <button class="btn btn-ghost" style="flex:1" onclick="closeModal('modal-sueldo')">Cancelar</button>
+      <button class="btn btn-accent" style="flex:1" onclick="saveSueldo()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-extra" class="modal-bg hidden">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-title">💼 Ingreso extra <button class="close-btn" onclick="closeModal('modal-extra')">×</button></div>
+    <div class="form-group"><label class="form-label">Rubro</label>
+      <div class="row"><select class="input" id="extra-tipo" style="flex:1"></select>
+        <button class="btn btn-ghost btn-sm" onclick="openModal('modal-rubros')" style="white-space:nowrap">⚙️ Rubros</button></div></div>
+    <div class="form-group"><label class="form-label">Descripción (opcional)</label>
+      <input class="input" type="text" id="extra-desc" placeholder="Ej: cambio de compresor"></div>
+    <div class="form-group"><label class="form-label">Monto ($)</label>
+      <input class="input" type="number" id="extra-monto" placeholder="0"></div>
+    <div class="row">
+      <button class="btn btn-ghost" style="flex:1" onclick="closeModal('modal-extra')">Cancelar</button>
+      <button class="btn btn-accent" style="flex:1" onclick="saveExtra()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-rubros" class="modal-bg hidden">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-title">⚙️ Mis rubros <button class="close-btn" onclick="closeModal('modal-rubros')">×</button></div>
+    <div id="rubros-list" style="margin-bottom:14px"></div>
+    <div class="row">
+      <input class="input" type="text" id="nuevo-rubro" placeholder="Ej: Carpintería" style="flex:1">
+      <button class="btn btn-accent btn-sm" onclick="addRubro()">+ Agregar</button>
+    </div>
+    <br><button class="btn btn-ghost" style="width:100%" onclick="closeModal('modal-rubros');openModal('modal-extra')">Listo</button>
+  </div>
+</div>
+
+<div id="modal-presupuesto" class="modal-bg hidden">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-title">⚙️ Presupuesto mensual <button class="close-btn" onclick="closeModal('modal-presupuesto')">×</button></div>
+    <div class="form-group"><label class="form-label">Presupuesto total ($)</label>
+      <input class="input" type="number" id="presupuesto-input" placeholder="Ej: 1150000" oninput="updatePresupuestoPreview()"></div>
+    <div id="presupuesto-preview" style="font-size:13px;margin-bottom:12px"></div>
+    <div class="row">
+      <button class="btn btn-ghost" style="flex:1" onclick="closeModal('modal-presupuesto')">Cancelar</button>
+      <button class="btn btn-accent" style="flex:1" onclick="savePresupuesto()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-cat" class="modal-bg hidden">
+  <div class="modal">
+    <div class="modal-title"><span id="cat-modal-title">Nueva categoría</span><button class="close-btn" onclick="closeModal('modal-cat')">×</button></div>
+    <input type="hidden" id="cat-edit-id">
+    <div class="form-group"><label class="form-label">Nombre</label>
+      <input class="input" type="text" id="cat-nombre" placeholder="Ej: Educación"></div>
+    <div class="form-group"><label class="form-label">Ícono</label>
+      <div class="icon-picker" id="icon-picker"></div></div>
+    <div class="form-group"><label class="form-label">Presupuesto ($)</label>
+      <input class="input" type="number" id="cat-budget" placeholder="0" oninput="updateCatDeficitPreview()"></div>
+    <div id="cat-deficit-preview" style="font-size:13px;margin:8px 0"></div>
+    <div class="form-group"><label class="form-label">Subcategorías (opcional, una por línea)</label>
+      <textarea class="input" id="cat-subs" rows="3" style="resize:none" placeholder="Mayorista&#10;Carne&#10;Verdulería"></textarea></div>
+    <div class="row">
+      <button class="btn btn-ghost" style="flex:1" onclick="closeModal('modal-cat')">Cancelar</button>
+      <button class="btn btn-accent" style="flex:1" onclick="saveCat()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-check" class="modal-bg hidden">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-title">🔍 ¿Puedo gastar esto? <button class="close-btn" onclick="closeModal('modal-check')">×</button></div>
+    <div class="form-group"><label class="form-label">Categoría</label>
+      <select class="input" id="check-cat"></select></div>
+    <div class="form-group"><label class="form-label">¿Cuánto querés gastar? ($)</label>
+      <input class="input" type="number" id="check-monto" placeholder="0" oninput="updateCheckResult()"></div>
+    <div id="check-result"></div>
+    <br><button class="btn btn-ghost" style="width:100%" onclick="closeModal('modal-check')">Cerrar</button>
+  </div>
+</div>
+
+<div id="modal-meta" class="modal-bg hidden">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-title"><span id="meta-modal-title">Nueva meta</span><button class="close-btn" onclick="closeModal('modal-meta')">×</button></div>
+    <input type="hidden" id="meta-edit-id">
+    <div class="form-group"><label class="form-label">Nombre</label>
+      <input class="input" type="text" id="meta-nombre" placeholder="Ej: Vacaciones 2027"></div>
+    <div class="form-group"><label class="form-label">Monto objetivo ($)</label>
+      <input class="input" type="number" id="meta-objetivo" placeholder="Ej: 2000000"></div>
+    <div class="form-group"><label class="form-label">¿Cuánto destinar por mes? (opcional)</label>
+      <input class="input" type="number" id="meta-mensual" placeholder="Ej: 150000"></div>
+    <div class="form-group"><label class="form-label">Ícono</label>
+      <div class="icon-picker" id="meta-icon-picker"></div></div>
+    <div class="row">
+      <button class="btn btn-ghost" style="flex:1" onclick="closeModal('modal-meta')">Cancelar</button>
+      <button class="btn btn-accent" style="flex:1" onclick="saveMeta()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-deposito" class="modal-bg hidden">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-title"><span id="deposito-title">Depositar</span><button class="close-btn" onclick="closeModal('modal-deposito')">×</button></div>
+    <input type="hidden" id="deposito-meta-id">
+    <div class="form-group"><label class="form-label">Monto ($)</label>
+      <input class="input" type="number" id="deposito-monto" placeholder="0"></div>
+    <div class="form-group"><label class="form-label">Entidad / Billetera</label>
+      <input class="input" type="text" id="deposito-entidad" placeholder="Ej: Mercado Pago, Brubank..."></div>
+    <div class="form-group"><label class="form-label">Fecha</label>
+      <input class="input" type="date" id="deposito-fecha"></div>
+    <div class="form-group"><label class="form-label">Nota (opcional)</label>
+      <input class="input" type="text" id="deposito-nota" placeholder="Ej: Ahorro de junio"></div>
+    <div class="row">
+      <button class="btn btn-ghost" style="flex:1" onclick="closeModal('modal-deposito')">Cancelar</button>
+      <button class="btn btn-accent" style="flex:1" onclick="saveDeposito()">Depositar</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-cierre" class="modal-bg hidden">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-title">Cierre de mes <button class="close-btn" onclick="closeModal('modal-cierre')">×</button></div>
+    <div id="cierre-content"></div>
+  </div>
+</div>
+
+<div id="modal-importar" class="modal-bg hidden">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-title">📦 Importar datos <button class="close-btn" onclick="closeModal('modal-importar')">×</button></div>
+    <div style="font-size:14px;color:#B0BAC8;margin-bottom:16px">Detectamos datos guardados en este dispositivo. ¿Querés importarlos a tu cuenta?</div>
+    <div id="importar-preview" style="background:#0D1117;border-radius:10px;padding:12px;margin-bottom:16px;font-size:13px;color:#B0BAC8"></div>
+    <div class="row">
+      <button class="btn btn-ghost" style="flex:1" onclick="closeModal('modal-importar')">No, gracias</button>
+      <button class="btn btn-accent" style="flex:1" onclick="doImportarDatos()">Importar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL='https://ixtcngrrkhzjflwnslfc.supabase.co';
+const SUPABASE_KEY='sb_publishable_b4I4jOdz_tdFCBan1kTZTg_YJdCvWoZ';
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const MONTHS=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+const ICONS=["🛒","💡","🍼","⛽","👩","👕","🐾","🎉","🚨","🏠","🚗","🏍️","📱","🍔","🎬","💊","📚","🏋️","✈️","🎓","💼","🔧","💰","🏦","🎁","🛵","🧴","🧹","🐶","🐱","⚡","🌊","🔑","💻","🎮","🪚","🔌","🚿","🪛","🎨"];
+const COLORS=["#FF6B6B","#4ECDC4","#A78BFA","#FFD93D","#F97316","#60A5FA","#34D399","#F472B6","#FB923C","#56D364","#F0B429","#8892A4"];
+const DEFAULT_RUBROS=["Trabajo freelance","Ventas","Servicios / Reparaciones","Clases / Tutorías","Transporte","Gastronomía","Belleza / Estética","Delivery / Mandados","Tecnología","Otro"];
+const GENERIC_CATS=[
+  {id:"alquiler_g",label:"Alquiler / Hipoteca",icon:"🏠",color:"#4ECDC4",budget:0,subs:[]},
+  {id:"super_g",label:"Supermercado",icon:"🛒",color:"#56D364",budget:0,subs:[]},
+  {id:"comida_g",label:"Comida / Salidas",icon:"🍔",color:"#FF6B6B",budget:0,subs:[]},
+  {id:"servicios_g",label:"Servicios",icon:"💡",color:"#FFD93D",budget:0,subs:["Luz","Gas","Internet","Agua"]},
+  {id:"transporte_g",label:"Transporte / Combustible",icon:"🚗",color:"#FB923C",budget:0,subs:[]},
+  {id:"tarjeta_g",label:"Tarjeta de crédito",icon:"💳",color:"#A78BFA",budget:0,subs:[]},
+  {id:"salud_g",label:"Salud / Farmacia",icon:"💊",color:"#4ECDC4",budget:0,subs:[]},
+  {id:"celular_g",label:"Telefonía / Streaming",icon:"📱",color:"#60A5FA",budget:0,subs:["Celular","Netflix","Spotify"]},
+  {id:"indumentaria_g",label:"Indumentaria",icon:"👕",color:"#F472B6",budget:0,subs:[]},
+  {id:"mascotas_g",label:"Mascotas",icon:"🐾",color:"#34D399",budget:0,subs:[]},
+  {id:"ocio_g",label:"Ocio / Salidas",icon:"🎬",color:"#A78BFA",budget:0,subs:[]},
+  {id:"educacion_g",label:"Educación",icon:"🎓",color:"#60A5FA",budget:0,subs:[]},
+  {id:"ahorro_g",label:"Ahorro",icon:"💰",color:"#F0B429",budget:0,subs:[]},
+  {id:"imprevistos_g",label:"Imprevistos",icon:"🚨",color:"#FB923C",budget:0,subs:[]},
+];
+
+const MONEDAS={ARS:{locale:"es-AR",currency:"ARS",symbol:"$"},USD:{locale:"en-US",currency:"USD",symbol:"US$"},BRL:{locale:"pt-BR",currency:"BRL",symbol:"R$"},MXN:{locale:"es-MX",currency:"MXN",symbol:"$"},CLP:{locale:"es-CL",currency:"CLP",symbol:"$"},UYU:{locale:"es-UY",currency:"UYU",symbol:"$U"},EUR:{locale:"es-ES",currency:"EUR",symbol:"€"}};
+let _moneda='ARS';
+const fmt=n=>{const m=MONEDAS[_moneda]||MONEDAS.ARS;return new Intl.NumberFormat(m.locale,{style:"currency",currency:m.currency,maximumFractionDigits:0}).format(n||0);};
+const now=new Date();
+const mesActual=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
+
+let STATE={presupuestoTotal:0,cats:GENERIC_CATS,rubros:[...DEFAULT_RUBROS],meses:{},mesActivo:mesActual,metas:[],ultimoCierre:'',moneda:'ARS',frecuenciaCobro:'mensual'};
+let currentTab="resumen";
+let selectedIcon=ICONS[0];
+let currentUser=null;
+let syncTimeout=null;
+
+// ── AUTH ──────────────────────────────────────────────────────────────────────
+
+function togglePass(inputId, btn){
+  const input = document.getElementById(inputId);
+  if(!input) return;
+  if(input.type === 'password'){
+    input.type = 'text';
+    btn.textContent = '🙈';
+  } else {
+    input.type = 'password';
+    btn.textContent = '👁️';
+  }
+}
+
+function switchAuthTab(tab){
+  document.querySelectorAll('.auth-tab').forEach(b=>b.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('auth-login').className=tab==='login'?'':'hidden';
+  document.getElementById('auth-register').className=tab==='register'?'':'hidden';
+  hideAuthMsg();
+}
+
+function showAuthError(msg){
+  const el=document.getElementById('auth-error');
+  el.textContent=msg;el.className='auth-error';
+}
+function showAuthSuccess(msg){
+  const el=document.getElementById('auth-success');
+  el.textContent=msg;el.className='auth-success';
+}
+function hideAuthMsg(){
+  document.getElementById('auth-error').className='auth-error hidden';
+  document.getElementById('auth-success').className='auth-success hidden';
+}
+
+async function doLogin(){
+  const email=document.getElementById('login-email').value.trim();
+  const pass=document.getElementById('login-pass').value;
+  if(!email||!pass){showAuthError('Completá todos los campos.');return;}
+  const{data,error}=await sb.auth.signInWithPassword({email,password:pass});
+  if(error){showAuthError('Email o contraseña incorrectos.');return;}
+  await initApp(data.user);
+}
+
+async function doRegister(){
+  const email=document.getElementById('reg-email').value.trim();
+  const pass=document.getElementById('reg-pass').value;
+  const pass2=document.getElementById('reg-pass2').value;
+  if(!email||!pass||!pass2){showAuthError('Completá todos los campos.');return;}
+  if(pass!==pass2){showAuthError('Las contraseñas no coinciden.');return;}
+  if(pass.length<6){showAuthError('La contraseña debe tener al menos 6 caracteres.');return;}
+  const{data,error}=await sb.auth.signUp({email,password:pass});
+  if(error){showAuthError('No se pudo crear la cuenta. Intentá con otro email.');return;}
+  await initApp(data.user,true);
+}
+
+async function doForgotPassword(){
+  const email=document.getElementById('login-email').value.trim();
+  if(!email){showAuthError('Ingresá tu email primero.');return;}
+  await sb.auth.resetPasswordForEmail(email,{redirectTo:'https://librementearg.netlify.app'});
+  showAuthSuccess('Te enviamos un email para restablecer tu contraseña. Revisá tu bandeja de entrada.');
+}
+
+async function doResetPassword(){
+  const pass=document.getElementById('reset-pass').value;
+  const pass2=document.getElementById('reset-pass2').value;
+  const errEl=document.getElementById('reset-error');
+  const okEl=document.getElementById('reset-success');
+  errEl.className='auth-error hidden';okEl.className='auth-success hidden';
+  if(!pass||!pass2){errEl.textContent='Completá los dos campos.';errEl.className='auth-error';return;}
+  if(pass!==pass2){errEl.textContent='Las contraseñas no coinciden.';errEl.className='auth-error';return;}
+  if(pass.length<6){errEl.textContent='La contraseña debe tener al menos 6 caracteres.';errEl.className='auth-error';return;}
+  const{error}=await sb.auth.updateUser({password:pass});
+  if(error){errEl.textContent='No se pudo actualizar la contraseña. Intentá de nuevo.';errEl.className='auth-error';return;}
+  okEl.textContent='✅ Contraseña actualizada. Entrando...';okEl.className='auth-success';
+  setTimeout(async()=>{const{data:{session}}=await sb.auth.getSession();if(session)await initApp(session.user);},1500);
+}
+
+
+// ── PERFIL DE USUARIO ────────────────────────────────────────────────────────
+function renderPerfil(){
+  const email=currentUser?.email||'';
+  const monedaActual=STATE.moneda||'ARS';
+  let html=`
+    <div style="margin-bottom:16px">
+      <div class="form-label">Email</div>
+      <div style="background:#0D1117;border:1px solid #263150;border-radius:10px;padding:11px 14px;font-size:15px;color:#E2E8F0">${email}</div>
+    </div>
+    <div class="form-group" style="margin-bottom:16px">
+      <label class="form-label">Moneda</label>
+      <select class="input" id="perfil-moneda" onchange="previewMoneda(this.value)">
+        ${Object.entries(MONEDAS).map(([k,v])=>'<option value="'+k+'"'+(k===monedaActual?' selected':'')+'>'+v.symbol+' — '+k+'</option>').join('')}
+      </select>
+    </div>
+    <div class="form-group" style="margin-bottom:20px">
+      <label class="form-label">Cambiar contraseña</label>
+      <div class="password-wrap">
+        <input class="input" type="password" id="perfil-pass-new" placeholder="Nueva contraseña">
+        <button class="eye-btn" onclick="togglePass('perfil-pass-new',this)" type="button">👁️</button>
+      </div>
+    </div>
+    <div id="perfil-msg" style="margin-bottom:10px"></div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-ghost" style="flex:1" onclick="closeModal('modal-perfil')">Cancelar</button>
+      <button class="btn btn-accent" style="flex:2" onclick="guardarPerfil()">Guardar</button>
+    </div>
+    <div style="margin-top:20px;padding-top:16px;border-top:1px solid #263150">
+      <button class="btn" style="width:100%;background:#FF333322;color:#FF3333;border:1px solid #FF333344" onclick="confirmarEliminarCuenta()">🗑️ Eliminar mi cuenta</button>
+    </div>`;
+  document.getElementById('perfil-content').innerHTML=html;
+}
+
+function previewMoneda(m){_moneda=m;}
+
+async function guardarPerfil(){
+  const moneda=document.getElementById('perfil-moneda').value;
+  const pass=document.getElementById('perfil-pass-new').value;
+  const msg=document.getElementById('perfil-msg');
+  STATE.moneda=moneda;_moneda=moneda;
+  if(pass){
+    if(pass.length<6){msg.innerHTML='<div style="color:#FF3333;font-size:13px">La contraseña debe tener al menos 6 caracteres.</div>';return;}
+    const{error}=await sb.auth.updateUser({password:pass});
+    if(error){msg.innerHTML='<div style="color:#FF3333;font-size:13px">No se pudo cambiar la contraseña. Intentá de nuevo.</div>';return;}
+  }
+  saveState();closeModal('modal-perfil');render();
+  msg.innerHTML='';
+}
+
+function confirmarEliminarCuenta(){
+  const inp=prompt('Para eliminar tu cuenta, escribí tu email:');
+  if(!inp)return;
+  if(inp.trim()!==currentUser?.email){alert('Email incorrecto. No se eliminó la cuenta.');return;}
+  const conf=confirm('⚠️ ÚLTIMA ADVERTENCIA: Se eliminarán permanentemente todos tus datos. ¿Confirmar?');
+  if(!conf)return;
+  sb.auth.admin?.deleteUser(currentUser.id).catch(()=>{});
+  doLogout();
+  alert('Tu cuenta fue eliminada. Hasta pronto.');
+}
+
+async function doLogout(){
+  await sb.auth.signOut();
+  currentUser=null;
+  STATE={presupuestoTotal:0,cats:GENERIC_CATS,rubros:[...DEFAULT_RUBROS],meses:{},mesActivo:mesActual,metas:[],ultimoCierre:''};
+  document.getElementById('app-screen').className='hidden';
+  document.getElementById('auth-screen').className='auth-screen';
+}
+
+// ── SUPABASE DATA ─────────────────────────────────────────────────────────────
+async function loadFromSupabase(userId){
+  setSyncing(true);
+  try{
+    const{data}=await sb.from('user_data').select('data').eq('user_id',userId).single();
+    if(data&&data.data){
+      STATE={...STATE,...data.data};
+      if(!STATE.metas)STATE.metas=[];
+      if(!STATE.rubros)STATE.rubros=[...DEFAULT_RUBROS];
+    if(!STATE.moneda)STATE.moneda='ARS';
+    _moneda=STATE.moneda;
+    if(!STATE.frecuenciaCobro)STATE.frecuenciaCobro='mensual';
+      if(!STATE.mesActivo)STATE.mesActivo=mesActual;
+    }
+  }catch(e){}
+  setSyncing(false);
+}
+
+async function saveToSupabase(){
+  if(!currentUser)return;
+  setSyncing(true);
+  try{
+    await sb.from('user_data').upsert({user_id:currentUser.id,data:STATE,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+  }catch(e){}
+  setSyncing(false);
+}
+
+function scheduleSync(){
+  if(syncTimeout)clearTimeout(syncTimeout);
+  syncTimeout=setTimeout(saveToSupabase,1500);
+}
+
+function setSyncing(v){
+  const dot=document.getElementById('sync-dot');
+  const label=document.getElementById('sync-label');
+  if(!dot)return;
+  if(v){dot.className='sync-dot syncing';label.textContent='Guardando...';}
+  else{dot.className='sync-dot';label.textContent='Sincronizado';}
+}
+
+// ── INIT APP ─────────────────────────────────────────────────────────────────
+async function initApp(user,isNew=false){
+  currentUser=user;
+  document.getElementById('auth-screen').className='hidden';
+  document.getElementById('app-screen').className='';
+  document.getElementById('user-email-display').textContent=user.email;
+  await loadFromSupabase(user.id);
+  // Show onboarding for new users
+  if(!STATE.onboardingDone){
+    setTimeout(()=>showOnboarding(),300);
+    return;
+  }
+
+  // Check for local data to import
+  if(isNew){
+    const localKeys=['lm_v3','lm_v2'];
+    for(const key of localKeys){
+      try{
+        const raw=localStorage.getItem(key);
+        if(raw){
+          const localData=JSON.parse(raw);
+          const mesesCount=Object.keys(localData.meses||{}).length;
+          const gastosCount=Object.values(localData.meses||{}).reduce((s,m)=>s+(m.gastos||[]).length,0);
+          if(gastosCount>0||mesesCount>0){
+            document.getElementById('importar-preview').innerHTML=
+              `<div>📅 ${mesesCount} ${mesesCount===1?'mes':'meses'} de historial</div>
+               <div>💸 ${gastosCount} gastos registrados</div>`;
+            openModal('modal-importar');
+            window._localDataToImport={key,data:localData};
+          }
+          break;
+        }
+      }catch(e){}
+    }
+  }
+
+  render();
+  checkCierreMes();
+}
+
+async function doImportarDatos(){
+  if(!window._localDataToImport)return;
+  const{key,data}=window._localDataToImport;
+  STATE={...STATE,...data};
+  if(!STATE.metas)STATE.metas=[];
+  if(!STATE.rubros)STATE.rubros=[...DEFAULT_RUBROS];
+    if(!STATE.moneda)STATE.moneda='ARS';
+    _moneda=STATE.moneda;
+    if(!STATE.frecuenciaCobro)STATE.frecuenciaCobro='mensual';
+  await saveToSupabase();
+  localStorage.removeItem(key);
+  closeModal('modal-importar');
+  render();
+}
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+function getMes(key){
+  const k=key||STATE.mesActivo;
+  if(!STATE.meses[k]){STATE.meses[k]={sueldo:0,extras:[],gastos:[],budgets:Object.fromEntries(STATE.cats.map(c=>[c.id,c.budget]))};}
+  return STATE.meses[k];
+}
+function getCat(id){return STATE.cats.find(c=>c.id===id)||STATE.cats[0];}
+function getMetas(){if(!STATE.metas)STATE.metas=[];return STATE.metas;}
+
+function saveState(){scheduleSync();}
+
+// ── NAVEGACIÓN ────────────────────────────────────────────────────────────────
+function mesLabel(key){
+  const[y,m]=key.split('-');
+  const label=`${MONTHS[parseInt(m)-1]} ${y}`;
+  const badge=key===mesActual?'<span class="month-badge badge-current">Hoy</span>':'<span class="month-badge badge-past">Historial</span>';
+  return label+badge;
+}
+function prevMes(){const[y,m]=STATE.mesActivo.split('-').map(Number);const d=new Date(y,m-2,1);STATE.mesActivo=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;saveState();render();}
+function nextMes(){const[y,m]=STATE.mesActivo.split('-').map(Number);const d=new Date(y,m,1);const next=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;if(next>mesActual)return;STATE.mesActivo=next;saveState();render();}
+
+function setTab(t,btn){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  ['resumen','ingresos','categorias','gastos','proyeccion','metas'].forEach(x=>{document.getElementById('tab-'+x).className=x===t?'':'hidden';});
+  currentTab=t;render();
+  // Tooltips
+  if(t==='metas')setTimeout(()=>showTooltip('metas'),400);
+  if(t==='proyeccion')setTimeout(()=>showTooltip('proyeccion'),400);
+  if(t==='categorias')setTimeout(()=>showTooltip('categorias'),400);
+}
+
+// ── FAB ───────────────────────────────────────────────────────────────────────
+let fabOpen=false;
+function toggleFab(){
+  fabOpen=!fabOpen;
+  document.getElementById('fab-option-cargar').className=fabOpen?'fab-option-cargar':'fab-option-cargar hidden';
+  document.getElementById('fab-option-check').className=fabOpen?'fab-option-check':'fab-option-check hidden';
+  document.getElementById('fab-main').className=fabOpen?'fab-main open':'fab-main';
+  if(fabOpen)setTimeout(()=>showTooltip('fab'),300);
+}
+function fabAction(modal){
+  toggleFab();
+  if(modal==='modal-check')setTimeout(()=>showTooltip('check'),200);
+  openModal(modal);
+}
+
+// ── MODALES ───────────────────────────────────────────────────────────────────
+function openModal(id){
+  if(id==='modal-gasto')initGastoModal();
+  if(id==='modal-presupuesto')initPresupuestoModal();
+  if(id==='modal-extra')initExtraModal();
+  if(id==='modal-rubros')renderRubrosList();
+  if(id==='modal-perfil')renderPerfil();
+  if(id==='modal-check')initCheckModal();
+  document.getElementById(id).className='modal-bg';
+}
+function closeModal(id){document.getElementById(id).className='modal-bg hidden';}
+
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+function progressBar(used,total,color){
+  const pct=total>0?Math.min(100,Math.round(used/total*100)):0;
+  const bc=pct>=100?'#FF6B6B':pct>=80?'#F0B429':color;
+  return`<div class="progress-bg"><div class="progress-fill" style="width:${pct}%;background:${bc}"></div></div><div class="progress-labels"><span>${fmt(used)} gastado</span><span style="color:${pct>=100?'#FF6B6B':'#4A5568'}">${pct}%</span></div>`;
+}
+
+function calcStats(mesKey){
+  const m=getMes(mesKey);
+  const totalExtras=m.extras.reduce((s,e)=>s+e.monto,0);
+  const ingresoTotal=m.sueldo+totalExtras;
+  const gastosPorCat={};
+  m.gastos.forEach(g=>{gastosPorCat[g.catId]=(gastosPorCat[g.catId]||0)+g.monto;});
+  const totalGastado=Object.values(gastosPorCat).reduce((s,v)=>s+v,0);
+  const totalBudget=Object.values(m.budgets).reduce((s,v)=>s+v,0);
+  const saldoReal=ingresoTotal-totalGastado;
+  const potencialAhorro=STATE.cats.reduce((sum,cat)=>sum+Math.max(0,(m.budgets[cat.id]||0)-(gastosPorCat[cat.id]||0)),0);
+  const deficit=totalBudget-STATE.presupuestoTotal;
+  const ahorroBase=Math.max(0,ingresoTotal-STATE.presupuestoTotal);
+  const ahorroTotal=ahorroBase+potencialAhorro;
+  return{m,totalExtras,ingresoTotal,gastosPorCat,totalGastado,totalBudget,saldoReal,potencialAhorro,deficit,ahorroBase,ahorroTotal};
+}
+
+function deficitAlert(s){
+  if(STATE.presupuestoTotal===0)return'';
+  const diff=s.totalBudget-STATE.presupuestoTotal;
+  if(diff>0)return`<div class="alert-box alert-warn"><span style="font-size:24px">⚠️</span><div><div style="font-weight:700;color:#FF6B6B;margin-bottom:4px">¡Déficit de ${fmt(diff)}!</div><div style="font-size:13px;color:#B0BAC8">La suma de tus categorías supera el presupuesto. Ajustá alguna.</div></div></div>`;
+  if(diff<0)return`<div class="alert-box alert-ok"><span style="font-size:24px">✅</span><div><div style="font-weight:700;color:#56D364;margin-bottom:4px">Presupuesto equilibrado</div><div style="font-size:13px;color:#B0BAC8">Te sobran ${fmt(Math.abs(diff))} sin asignar.</div></div></div>`;
+  return'';
+}
+
+function catOverAlert(cat,gastado,budget){
+  if(gastado<=budget)return'';
+  return`<div class="alert-cat">⚠️ Te pasaste ${fmt(gastado-budget)} en ${cat.label}. Considerá ampliar el presupuesto.</div>`;
+}
+
+// ── RENDER ────────────────────────────────────────────────────────────────────
+function render(){
+  document.getElementById('mes-label').innerHTML=mesLabel(STATE.mesActivo);
+  const s=calcStats(STATE.mesActivo);
+  const isPast=STATE.mesActivo<mesActual;
+  document.getElementById('fab-main').style.display=isPast?'none':'flex';
+  if(isPast){document.getElementById('fab-option-cargar').className='fab-option-cargar hidden';document.getElementById('fab-option-check').className='fab-option-check hidden';fabOpen=false;}
+  if(currentTab==='resumen')renderResumen(s);
+  else if(currentTab==='ingresos')renderIngresos(s,isPast);
+  else if(currentTab==='categorias')renderCategorias(s,isPast);
+  else if(currentTab==='gastos')renderGastos(s,isPast);
+  else if(currentTab==='proyeccion')renderProyeccion(s);
+  else if(currentTab==='metas')renderMetas();
+}
+
+function renderResumen(s){
+  const kpiColor=s.saldoReal>=0?'#4ECDC4':'#FF6B6B';
+  let html=deficitAlert(s);
+  html+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+    <div class="kpi"><div class="kpi-label">Ingresos del mes</div><div class="kpi-value" style="color:#56D364">${fmt(s.ingresoTotal)}</div></div>
+    <div class="kpi"><div class="kpi-label">Total gastado</div><div class="kpi-value" style="color:#FF6B6B">${fmt(s.totalGastado)}</div></div>
+    <div class="kpi"><div class="kpi-label">Saldo disponible</div><div class="kpi-value" style="color:${kpiColor}">${fmt(s.saldoReal)}</div></div>
+    <div class="kpi" style="background:#56D36412;border-color:#56D36440"><div class="kpi-label">Ahorro total</div><div class="kpi-value" style="color:#56D364">${fmt(s.ahorroTotal)}</div></div>
+  </div>
+  <div class="card" style="border-color:#56D36440;margin-bottom:14px">
+    <div style="font-weight:700;font-size:14px;margin-bottom:12px">💰 Proyección de ahorro del mes</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+      <div style="padding:12px;background:#0D1117;border-radius:12px;border:1px solid #263150;text-align:center">
+        <div style="font-size:10px;color:#B0BAC8;text-transform:uppercase;letter-spacing:.7px;margin-bottom:6px">Ahorro base</div>
+        <div style="font-size:17px;font-weight:800;color:#56D364">${fmt(s.ahorroBase)}</div>
+        <div style="font-size:11px;color:#9AA3AF;margin-top:4px">Garantizado ✓</div>
+      </div>
+      <div style="padding:12px;background:#0D1117;border-radius:12px;border:1px solid #263150;text-align:center">
+        <div style="font-size:10px;color:#B0BAC8;text-transform:uppercase;letter-spacing:.7px;margin-bottom:6px">Ahorro potencial</div>
+        <div style="font-size:17px;font-weight:800;color:#F0B429">${fmt(s.potencialAhorro)}</div>
+        <div style="font-size:11px;color:#9AA3AF;margin-top:4px">Si ajustás más</div>
+      </div>
+    </div>
+    <div style="background:#56D36415;border:1px solid #56D36430;border-radius:10px;padding:10px 14px;font-size:13px;text-align:center;color:#B0BAC8">
+      ${s.ahorroTotal>0?'💪 Si respetás el presupuesto, este mes ahorrás <strong style="color:#56D364">'+fmt(s.ahorroTotal)+'</strong>':'Cargá tu sueldo y presupuesto para ver tu proyección.'}
+    </div>
+  </div>`;
+  if(STATE.presupuestoTotal>0)html+=`<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><span style="font-weight:600">Presupuesto mensual</span><span class="text-sub" style="font-size:13px">${fmt(s.totalGastado)} / ${fmt(STATE.presupuestoTotal)}</span></div>${progressBar(s.totalGastado,STATE.presupuestoTotal,'#4ECDC4')}</div>`;
+  html+=`<div class="card"><div class="section-title">💰 Potencial ahorro por categoría</div>`;
+  STATE.cats.forEach(cat=>{const b=s.m.budgets[cat.id]||0,g=s.gastosPorCat[cat.id]||0,l=Math.max(0,b-g);if(l>0)html+=`<div class="cat-item"><span style="font-size:18px">${cat.icon}</span><span style="flex:1;font-size:13px">${cat.label}</span><span class="badge-gold">${fmt(l)}</span><span class="muted" style="font-size:11px;width:50px;text-align:right">${b>0?Math.round(l/b*100):0}% libre</span></div>`;});
+  html+=`<div class="pot-total"><span class="badge-gold">Total potencial ahorro</span><span class="badge-gold" style="font-size:16px">${fmt(s.potencialAhorro)}</span></div></div>
+  <div class="card"><div class="section-title">Estado por categoría</div>`;
+  STATE.cats.forEach(cat=>{const b=s.m.budgets[cat.id]||0,g=s.gastosPorCat[cat.id]||0;html+=`<div style="margin-bottom:12px"><div class="row" style="margin-bottom:4px"><span>${cat.icon}</span><span style="flex:1;font-size:13px;font-weight:500">${cat.label}</span><span class="muted" style="font-size:12px">${fmt(g)} / ${fmt(b)}</span></div>${progressBar(g,b,cat.color)}${catOverAlert(cat,g,b)}</div>`;});
+  html+='</div>';
+  document.getElementById('tab-resumen').innerHTML=html;
+}
+
+function renderIngresos(s,isPast){
+  const btnLabel=s.m.sueldo?'Editar':'Cargar sueldo';
+  let html=`<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px">
+    <div><div style="font-weight:600;margin-bottom:2px">💼 Sueldo del mes</div><div class="muted" style="font-size:11px">${MONTHS[parseInt(STATE.mesActivo.slice(5,7))-1]} ${STATE.mesActivo.slice(0,4)}</div></div>
+    ${!isPast?`<button class="btn btn-ghost btn-sm" onclick="openSueldoModal()">${btnLabel}</button>`:''}
+  </div><div style="font-size:32px;font-weight:800;color:#56D364">${fmt(s.m.sueldo)}</div></div>
+  <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:14px">
+    <div><div style="font-weight:600">💼 Ingresos extra</div><div class="muted" style="font-size:11px;margin-top:2px">Trabajos, changas, servicios y más</div></div>
+    ${!isPast?`<button class="btn btn-accent btn-sm" onclick="openModal('modal-extra')">+ Agregar</button>`:''}
+  </div>`;
+  if(s.m.extras.length===0)html+='<div class="muted" style="font-size:13px;text-align:center;padding:16px 0">No hay ingresos extra este mes.</div>';
+  else{s.m.extras.forEach(e=>{html+=`<div class="cat-item"><span style="font-size:18px">💼</span><div style="flex:1"><div style="font-size:13px;font-weight:500">${e.desc||e.tipo}</div><div class="muted" style="font-size:11px">${e.tipo}</div></div><span class="badge-ok">${fmt(e.monto)}</span>${!isPast?`<button onclick="removeExtra(${e.id})" style="background:none;border:none;color:#9AA3AF;cursor:pointer;font-size:18px">×</button>`:''}</div>`;});
+    html+=`<div class="row" style="justify-content:space-between;margin-top:10px;padding:10px 0;font-weight:700"><span class="text-sub">Total extras</span><span class="badge-ok">${fmt(s.totalExtras)}</span></div>`;}
+  html+=`</div><div class="ingreso-card"><div style="font-weight:600;margin-bottom:10px">Ingreso total del mes</div><div class="ingreso-total">
+    <div><div class="muted" style="font-size:11px">Sueldo</div><div style="font-size:18px;font-weight:700">${fmt(s.m.sueldo)}</div></div>
+    <div class="op">+</div>
+    <div><div class="muted" style="font-size:11px">Extras</div><div style="font-size:18px;font-weight:700">${fmt(s.totalExtras)}</div></div>
+    <div class="op">=</div>
+    <div><div class="muted" style="font-size:11px">Total</div><div class="ingreso-big">${fmt(s.ingresoTotal)}</div></div>
+  </div></div>`;
+  document.getElementById('tab-ingresos').innerHTML=html;
+}
+
+function renderCategorias(s,isPast){
+  let html=`<div class="row" style="justify-content:space-between;margin-bottom:14px">
+    <div class="muted" style="font-size:13px">${STATE.presupuestoTotal>0?'Presupuesto: '+fmt(STATE.presupuestoTotal):''}</div>
+    ${!isPast?`<button class="btn btn-accent btn-sm" onclick="openNewCat()">+ Nueva</button>`:''}
+  </div>`;
+  html+=deficitAlert(s);
+  STATE.cats.forEach(cat=>{
+    const b=s.m.budgets[cat.id]||0,g=s.gastosPorCat[cat.id]||0,l=Math.max(0,b-g);
+    const gc=s.m.gastos.filter(x=>x.catId===cat.id);
+    html+=`<div class="card"><div class="row" style="margin-bottom:12px">
+      <div style="font-size:22px">${cat.icon}</div>
+      <div style="flex:1"><div style="font-weight:600">${cat.label}</div>${cat.subs&&cat.subs.length?`<div class="muted" style="font-size:11px">${cat.subs.join(' · ')}</div>`:''}</div>
+      <div class="row" style="gap:6px">
+        ${!isPast?`<button class="btn btn-ghost btn-sm" onclick="editBudget('${cat.id}',${b})">${fmt(b)}</button>
+        <button class="btn btn-ghost btn-sm" onclick="openEditCat('${cat.id}')" style="padding:6px 8px">✏️</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteCat('${cat.id}')" style="padding:6px 8px">🗑️</button>`:`<span style="font-size:13px;color:#B0BAC8">${fmt(b)}</span>`}
+      </div>
+    </div>${progressBar(g,b,cat.color)}${catOverAlert(cat,g,b)}
+    <div class="row" style="margin-top:10px;font-size:12px;gap:16px"><span class="badge-warn">Gastado: ${fmt(g)}</span><span class="badge-gold">Libre: ${fmt(l)}</span></div>`;
+    if(gc.length>0){html+='<div style="margin-top:10px;border-top:1px solid #263150;padding-top:10px">';gc.forEach(x=>{html+=`<div class="row" style="padding:5px 0;font-size:12px"><span class="muted" style="flex:1">${x.subcat?(x.subcat+(x.desc?` — ${x.desc}`:'')):x.desc||'—'}</span><span class="badge-warn">${fmt(x.monto)}</span><span class="muted" style="margin:0 6px">${x.fecha}</span>${!isPast?`<button onclick="removeGasto(${x.id})" style="background:none;border:none;color:#9AA3AF;cursor:pointer;font-size:13px">×</button>`:''}</div>`;});html+='</div>';}
+    html+='</div>';
+  });
+  document.getElementById('tab-categorias').innerHTML=html;
+}
+
+function renderGastos(s,isPast){
+  let html=`<div class="row" style="justify-content:space-between;margin-bottom:14px">
+    <div><div style="font-weight:700;font-size:16px">Movimientos del mes</div><div class="muted" style="font-size:12px">${s.m.gastos.length} gastos · ${fmt(s.totalGastado)} total</div></div>
+    ${!isPast?`<button class="btn btn-accent" onclick="openModal('modal-gasto')">+ Cargar gasto</button>`:'<span class="muted" style="font-size:12px">Mes cerrado</span>'}
+  </div>`;
+  const catsPasadas=STATE.cats.filter(cat=>(s.gastosPorCat[cat.id]||0)>(s.m.budgets[cat.id]||0));
+  if(catsPasadas.length>0){html+=`<div class="alert-box alert-warn"><span style="font-size:20px">⚠️</span><div><div style="font-weight:700;color:#FF6B6B;margin-bottom:4px">Categorías con exceso:</div>`;catsPasadas.forEach(cat=>{const g=s.gastosPorCat[cat.id]||0,b=s.m.budgets[cat.id]||0;html+=`<div style="font-size:13px;color:#B0BAC8">${cat.icon} ${cat.label}: exceso de ${fmt(g-b)}</div>`;});html+='</div></div>';}
+  if(s.m.gastos.length===0)html+='<div class="card empty-state"><div style="font-size:40px;margin-bottom:10px">📋</div><div>No hay gastos todavía.</div></div>';
+  else{[...s.m.gastos].reverse().forEach(g=>{const cat=getCat(g.catId);html+=`<div class="gasto-item"><div class="cat-icon-box" style="background:${cat.color}22">${cat.icon}</div><div style="flex:1"><div style="font-size:14px;font-weight:500">${g.subcat||cat.label}${g.desc?` — ${g.desc}`:''}</div><div class="muted" style="font-size:11px">${cat.label} · ${g.fecha}</div></div><div class="badge-warn">${fmt(g.monto)}</div>${!isPast?`<button onclick="removeGasto(${g.id})" style="background:none;border:none;color:#9AA3AF;cursor:pointer;font-size:20px">×</button>`:''}</div>`;});}
+  document.getElementById('tab-gastos').innerHTML=html;
+}
+
+function renderProyeccion(s){
+  const ap=Math.max(0,s.ingresoTotal-s.totalGastado);
+  const mesesConDatos=Object.keys(STATE.meses).sort().filter(k=>STATE.meses[k].gastos.length>0||STATE.meses[k].sueldo>0);
+  let html='';
+  if(mesesConDatos.length>1){
+    html='<div class="card"><div class="section-title">📊 Historial de meses</div>';
+    mesesConDatos.forEach(k=>{const d=STATE.meses[k];const gastado=d.gastos.reduce((s,g)=>s+g.monto,0);const ingreso=d.sueldo+d.extras.reduce((s,e)=>s+e.monto,0);const ahorro=Math.max(0,ingreso-gastado);html+=`<div class="cat-item"><span style="font-size:13px;flex:1;font-weight:500">${MONTHS[parseInt(k.slice(5,7))-1].slice(0,3)} ${k.slice(0,4)}</span><span class="badge-ok" style="font-size:12px">${fmt(ingreso)}</span><span class="badge-warn" style="font-size:12px;margin:0 8px">${fmt(gastado)}</span><span class="badge-accent" style="font-size:12px">${fmt(ahorro)}</span></div>`;});
+    html+='</div>';
+  }
+  html+=`<div class="card"><div class="section-title">Proyección — próximos 6 meses</div><div class="muted" style="font-size:12px;margin-bottom:14px">Basado en ingresos y gastos actuales.</div>`;
+  for(let i=0;i<6;i++){const m=(now.getMonth()+i)%12;const acum=ap*(i+1);const max=ap*6||1;html+=`<div class="proj-row"><span class="proj-label">${MONTHS[m].slice(0,3)}</span><div class="proj-bar-bg"><div class="proj-bar-fill" style="width:${Math.min(100,acum/max*100)}%"></div></div><span class="proj-val">${fmt(acum)}</span></div>`;}
+  html+=`</div><div class="card"><div class="section-title">¿Qué pasa si...?</div>`;
+  [{label:"Reducís gastos 10%",extra:s.totalGastado*.1*6,icon:"✂️"},{label:"Reducís gastos 20%",extra:s.totalGastado*.2*6,icon:"🎯"},{label:"Un ingreso extra por mes (+$50k)",extra:300000,icon:"💼"}].forEach(x=>{html+=`<div class="tip-row"><span style="font-size:18px">${x.icon}</span><span style="flex:1;font-size:13px">${x.label}</span><span class="badge-ok" style="font-size:13px">+${fmt(x.extra)} en 6 meses</span></div>`;});
+  html+='</div>';
+  document.getElementById('tab-proyeccion').innerHTML=html;
+}
+
+function renderMetas(){
+  const metas=getMetas();
+  let html=`<div class="row" style="justify-content:space-between;margin-bottom:14px">
+    <div style="font-weight:700;font-size:16px">🎯 Mis metas de ahorro</div>
+    <button class="btn btn-accent btn-sm" onclick="openNuevaMeta()">+ Nueva meta</button>
+  </div>`;
+  if(metas.length===0)html+=`<div class="card empty-state"><div style="font-size:40px;margin-bottom:10px">🎯</div><div>No tenés metas todavía.</div><div style="font-size:12px;margin-top:4px">Creá una meta y empezá a destinar tu ahorro mensual.</div></div>`;
+  else metas.forEach(meta=>{
+    const total=meta.depositos.reduce((s,d)=>s+d.monto,0);
+    const pct=meta.objetivo>0?Math.min(100,Math.round(total/meta.objetivo*100)):0;
+    const falta=Math.max(0,meta.objetivo-total);
+    const s=calcStats(STATE.mesActivo);
+    const ritmo=s.ahorroTotal>0?Math.ceil(falta/s.ahorroTotal):null;
+    html+=`<div class="meta-card"><div class="row" style="margin-bottom:10px">
+      <span style="font-size:28px">${meta.icon}</span>
+      <div style="flex:1;margin-left:10px"><div style="font-weight:700;font-size:16px">${meta.nombre}</div>
+      <div style="font-size:12px;color:#B0BAC8">Objetivo: ${fmt(meta.objetivo)}${meta.montoMensual?` · ${fmt(meta.montoMensual)}/mes`:''}</div></div>
+      <div class="row" style="gap:6px">
+        <button class="btn btn-ghost btn-sm" onclick="openDeposito('${meta.id}')" style="padding:6px 10px">💰</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteMeta('${meta.id}')" style="padding:6px 8px">🗑️</button>
+      </div>
+    </div>
+    <div class="meta-progress-bg"><div class="meta-progress-fill" style="width:${pct}%;background:${pct>=100?'#56D364':'#4ECDC4'}"></div></div>
+    <div class="row" style="justify-content:space-between;font-size:12px;margin-bottom:12px">
+      <span class="badge-accent">${fmt(total)} ahorrado</span><span style="color:#9AA3AF">${pct}%</span><span style="color:#F0B429">Faltan ${fmt(falta)}</span>
+    </div>
+    ${pct>=100?`<div style="background:#56D36418;border:1px solid #56D36455;border-radius:10px;padding:10px;text-align:center;font-size:13px;color:#56D364;font-weight:700">🎉 ¡Meta cumplida!</div>`
+    :ritmo?`<div style="background:#0D1117;border-radius:10px;padding:8px 12px;font-size:12px;color:#B0BAC8;text-align:center">📅 A tu ritmo actual, llegás en <strong style="color:#4ECDC4">${ritmo} ${ritmo===1?'mes':'meses'}</strong></div>`:''}
+    ${meta.depositos.length>0?`<div style="margin-top:12px;border-top:1px solid #263150;padding-top:10px"><div style="font-size:12px;color:#B0BAC8;margin-bottom:6px">Últimos depósitos</div>${[...meta.depositos].reverse().slice(0,3).map(d=>`<div class="deposito-item"><span class="badge-ok">${fmt(d.monto)}</span><span class="entidad-badge">${d.entidad}</span><span style="color:#9AA3AF;flex:1;text-align:right">${d.fecha}</span></div>`).join('')}</div>`:''}
+    </div>`;
+  });
+  document.getElementById('tab-metas').innerHTML=html;
+}
+
+// ── GASTOS ────────────────────────────────────────────────────────────────────
+function initGastoModal(){
+  document.getElementById('gasto-cat').innerHTML=STATE.cats.map(c=>`<option value="${c.id}">${c.icon} ${c.label}</option>`).join('');
+  document.getElementById('gasto-fecha').value=now.toISOString().slice(0,10);
+  document.getElementById('gasto-monto').value='';
+  document.getElementById('gasto-desc').value='';
+  onCatChange();
+}
+function onCatChange(){
+  const catId=document.getElementById('gasto-cat').value;
+  const cat=getCat(catId);
+  const sg=document.getElementById('subcat-group');
+  if(cat.subs&&cat.subs.length){sg.className='form-group';document.getElementById('gasto-subcat').innerHTML=cat.subs.map(s=>`<option value="${s}">${s}</option>`).join('');}
+  else sg.className='form-group hidden';
+  updateGastoPreview();
+}
+function updateGastoPreview(){
+  const catId=document.getElementById('gasto-cat').value;
+  const cat=getCat(catId);
+  const monto=parseFloat(document.getElementById('gasto-monto').value)||0;
+  const m=getMes();
+  const b=m.budgets[catId]||0;
+  const g=m.gastos.filter(x=>x.catId===catId).reduce((s,x)=>s+x.monto,0);
+  const restante=b-g-monto;
+  const pct=b>0?Math.min(100,Math.round((g+monto)/b*100)):0;
+  const bc=pct>=100?'#FF6B6B':pct>=80?'#F0B429':cat.color;
+  let warn=restante<0?`<div style="margin-top:6px;font-size:12px;color:#FF6B6B;background:#FF6B6B12;padding:6px 10px;border-radius:8px">⚠️ Este gasto supera el presupuesto de ${cat.label} en ${fmt(Math.abs(restante))}.</div>`:'';
+  document.getElementById('gasto-preview').innerHTML=`<div style="font-size:12px;color:#B0BAC8;margin-bottom:6px">Disponible en ${cat.label}</div><div class="progress-bg"><div class="progress-fill" style="width:${pct}%;background:${bc}"></div></div><div style="margin-top:6px;font-size:13px">Después queda: <strong style="color:${restante<0?'#FF6B6B':'#56D364'}">${fmt(restante)}</strong></div>${warn}`;
+}
+function saveGasto(){
+  const monto=parseFloat(document.getElementById('gasto-monto').value);
+  if(!monto||isNaN(monto))return;
+  const catId=document.getElementById('gasto-cat').value;
+  const cat=getCat(catId);
+  const subcat=cat.subs&&cat.subs.length?document.getElementById('gasto-subcat').value:'';
+  // Calcular si se pasa o se acerca al 80% del presupuesto de esa categoría
+  const mesData=getMes();
+  const budget=mesData.budgets&&mesData.budgets[catId]?mesData.budgets[catId]:0;
+  const gastoActual=mesData.gastos.filter(g=>g.catId===catId).reduce((s,g)=>s+g.monto,0);
+  const nuevoTotal=gastoActual+monto;
+  const fechaGasto=document.getElementById('gasto-fecha').value;
+  const mesData2=getMes();
+  getMes().gastos.push({id:Date.now(),catId,subcat,desc:document.getElementById('gasto-desc').value,monto,fecha:fechaGasto});
+  // Verificar si el gasto es del mismo día que se cargó el sueldo este mes
+  const sueldoFecha=mesData2.sueldoFecha||'';
+  if(sueldoFecha&&fechaGasto===sueldoFecha){
+    setTimeout(()=>{
+      const resp=confirm('Este gasto es del mismo día en que cargaste tu sueldo.\n\n¿A qué mes lo asignamos?\n\nOK = Al mes actual (ya tenías tu sueldo)\nCancelar = Al mes anterior (era plata del mes pasado)');
+      if(!resp){
+        // Mover al mes anterior
+        const[y,m]=STATE.mesActivo.split('-').map(Number);
+        const prevKey=m===1?`${y-1}-12`:`${y}-${String(m-1).padStart(2,'0')}`;
+        const gastos=getMes().gastos;
+        const idx=gastos.findIndex(g=>g.id===gastos[gastos.length-1].id);
+        if(idx>=0){const g=gastos.splice(idx,1)[0];getMes(prevKey).gastos.push(g);}
+        saveState();render();
+      }
+    },300);
+  }
+  saveState();closeModal('modal-gasto');render();
+  // Vibración según si supera o se acerca al presupuesto
+  if(navigator.vibrate){
+    if(budget>0&&nuevoTotal>=budget){navigator.vibrate([80,40,80]);}
+    else if(budget>0&&nuevoTotal>=budget*0.8){navigator.vibrate(40);}
+  }
+}
+function removeGasto(id){if(!confirm('¿Eliminar este gasto? Esta acción no se puede deshacer.'))return;getMes(STATE.mesActivo).gastos=getMes(STATE.mesActivo).gastos.filter(g=>g.id!==id);saveState();render();}
+
+// ── SUELDO / EXTRAS ───────────────────────────────────────────────────────────
+function openSueldoModal(){
+  document.getElementById('sueldo-title').textContent=`💼 Sueldo de ${MONTHS[parseInt(STATE.mesActivo.slice(5,7))-1]}`;
+  document.getElementById('sueldo-input').value=getMes().sueldo||'';
+  const sel=document.getElementById('sueldo-frecuencia');
+  if(sel)sel.value=STATE.frecuenciaCobro||'mensual';
+  openModal('modal-sueldo');
+}
+function saveSueldo(){
+  const v=parseFloat(document.getElementById('sueldo-input').value);
+  if(!isNaN(v))getMes().sueldo=v;
+  const frec=document.getElementById('sueldo-frecuencia')?.value||'mensual';
+  STATE.frecuenciaCobro=frec;
+  // Guardar fecha en que se cargó el sueldo
+  const today=new Date();
+  getMes().sueldoFecha=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+  saveState();closeModal('modal-sueldo');render();
+}
+function initExtraModal(){
+  document.getElementById('extra-tipo').innerHTML=STATE.rubros.map(r=>`<option value="${r}">${r}</option>`).join('');
+  document.getElementById('extra-monto').value='';document.getElementById('extra-desc').value='';
+}
+function saveExtra(){
+  const monto=parseFloat(document.getElementById('extra-monto').value);
+  if(!monto||isNaN(monto))return;
+  getMes().extras.push({id:Date.now(),tipo:document.getElementById('extra-tipo').value,desc:document.getElementById('extra-desc').value,monto});
+  saveState();closeModal('modal-extra');render();
+}
+function removeExtra(id){if(!confirm('¿Eliminar este ingreso extra? Esta acción no se puede deshacer.'))return;getMes().extras=getMes().extras.filter(e=>e.id!==id);saveState();render();}
+
+// ── RUBROS ────────────────────────────────────────────────────────────────────
+function renderRubrosList(){document.getElementById('rubros-list').innerHTML=STATE.rubros.map((r,i)=>`<div class="rubro-item"><span style="flex:1;font-size:14px">${r}</span><button onclick="removeRubro(${i})" style="background:none;border:none;color:#9AA3AF;cursor:pointer;font-size:16px">×</button></div>`).join('');}
+function addRubro(){const val=document.getElementById('nuevo-rubro').value.trim();if(!val)return;if(!STATE.rubros.includes(val))STATE.rubros.push(val);document.getElementById('nuevo-rubro').value='';saveState();renderRubrosList();}
+function removeRubro(i){STATE.rubros.splice(i,1);saveState();renderRubrosList();}
+
+// ── PRESUPUESTO ───────────────────────────────────────────────────────────────
+function initPresupuestoModal(){document.getElementById('presupuesto-input').value=STATE.presupuestoTotal||'';updatePresupuestoPreview();}
+function updatePresupuestoPreview(){
+  const v=parseFloat(document.getElementById('presupuesto-input').value)||0;
+  const s=calcStats(STATE.mesActivo);const diff=s.totalBudget-v;
+  const el=document.getElementById('presupuesto-preview');
+  if(v===0){el.innerHTML='';return;}
+  if(diff>0)el.innerHTML=`<span style="color:#FF6B6B">⚠️ Las categorías suman ${fmt(s.totalBudget)}, superan el presupuesto en ${fmt(diff)}.</span>`;
+  else if(diff<0)el.innerHTML=`<span style="color:#56D364">✅ Te sobran ${fmt(Math.abs(diff))} sin asignar.</span>`;
+  else el.innerHTML=`<span style="color:#4ECDC4">✅ Presupuesto exacto.</span>`;
+}
+function savePresupuesto(){const v=parseFloat(document.getElementById('presupuesto-input').value);if(!isNaN(v)&&v>0)STATE.presupuestoTotal=v;saveState();closeModal('modal-presupuesto');render();}
+
+// ── CATEGORÍAS ────────────────────────────────────────────────────────────────
+function randomColor(){return COLORS[Math.floor(Math.random()*COLORS.length)];}
+function initIconPicker(current){selectedIcon=current||ICONS[0];document.getElementById('icon-picker').innerHTML=ICONS.map(i=>`<span class="icon-opt${i===selectedIcon?' selected':''}" onclick="selectIcon('${i}')">${i}</span>`).join('');}
+function selectIcon(i){selectedIcon=i;document.querySelectorAll('.icon-opt').forEach(el=>{el.className='icon-opt'+(el.textContent===i?' selected':'');});}
+function openNewCat(){document.getElementById('cat-modal-title').textContent='Nueva categoría';document.getElementById('cat-edit-id').value='';document.getElementById('cat-nombre').value='';document.getElementById('cat-budget').value='';document.getElementById('cat-subs').value='';document.getElementById('cat-deficit-preview').innerHTML='';initIconPicker('🎯');openModal('modal-cat');}
+function openEditCat(id){const cat=getCat(id);document.getElementById('cat-modal-title').textContent='Editar categoría';document.getElementById('cat-edit-id').value=id;document.getElementById('cat-nombre').value=cat.label;document.getElementById('cat-budget').value=getMes().budgets[id]||cat.budget||0;document.getElementById('cat-subs').value=(cat.subs||[]).join('\n');initIconPicker(cat.icon);updateCatDeficitPreview();openModal('modal-cat');}
+function updateCatDeficitPreview(){
+  const v=parseFloat(document.getElementById('cat-budget').value)||0;
+  const editId=document.getElementById('cat-edit-id').value;
+  const s=calcStats(STATE.mesActivo);
+  const currentTotal=s.totalBudget-(editId?(getMes().budgets[editId]||0):0)+v;
+  const diff=currentTotal-STATE.presupuestoTotal;
+  const el=document.getElementById('cat-deficit-preview');
+  if(STATE.presupuestoTotal===0){el.innerHTML='';return;}
+  if(diff>0)el.innerHTML=`<span style="color:#FF6B6B">⚠️ Con este monto las categorías superan el presupuesto en ${fmt(diff)}.</span>`;
+  else el.innerHTML=`<span style="color:#56D364">✅ OK — quedan ${fmt(Math.abs(diff))} libres.</span>`;
+}
+function saveCat(){
+  const nombre=document.getElementById('cat-nombre').value.trim();if(!nombre)return;
+  const budget=parseFloat(document.getElementById('cat-budget').value)||0;
+  const subs=document.getElementById('cat-subs').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  const editId=document.getElementById('cat-edit-id').value;
+  if(editId){const cat=getCat(editId);cat.label=nombre;cat.icon=selectedIcon;cat.subs=subs;cat.budget=budget;getMes().budgets[editId]=budget;}
+  else{const id='cat_'+Date.now();STATE.cats.push({id,label:nombre,icon:selectedIcon,color:randomColor(),budget,subs});Object.values(STATE.meses).forEach(m=>{m.budgets[id]=budget;});}
+  saveState();closeModal('modal-cat');render();
+  // Check balance after editing category budget
+  setTimeout(()=>checkBalanceAfterCatEdit(), 300);
+}
+function deleteCat(id){if(!confirm(`¿Eliminar la categoría "${getCat(id).label}"?\n\nSe eliminarán también todos los gastos registrados en esta categoría.`))return;STATE.cats=STATE.cats.filter(c=>c.id!==id);Object.values(STATE.meses).forEach(m=>{delete m.budgets[id];m.gastos=m.gastos.filter(g=>g.catId!==id);});saveState();render();}
+function editBudget(catId,current){const val=prompt(`Nuevo presupuesto para ${getCat(catId).label}:`,current);const v=parseFloat(val);if(!isNaN(v)&&v>=0){getMes().budgets[catId]=v;saveState();render();setTimeout(()=>checkBalanceAfterCatEdit(),300);}}
+
+// ── CONSULTA RÁPIDA ───────────────────────────────────────────────────────────
+function initCheckModal(){
+  document.getElementById('check-cat').innerHTML=STATE.cats.map(c=>`<option value="${c.id}">${c.icon} ${c.label}</option>`).join('');
+  document.getElementById('check-monto').value='';document.getElementById('check-result').innerHTML='';
+}
+function updateCheckResult(){
+  const catId=document.getElementById('check-cat').value;
+  const cat=getCat(catId);
+  const monto=parseFloat(document.getElementById('check-monto').value)||0;
+  if(!monto){document.getElementById('check-result').innerHTML='';return;}
+  const m=getMes();const b=m.budgets[catId]||0;
+  const g=m.gastos.filter(x=>x.catId===catId).reduce((s,x)=>s+x.monto,0);
+  const libre=b-g;const restante=libre-monto;
+  document.getElementById('check-result').innerHTML=restante>=0
+    ?`<div style="background:#56D36418;border:2px solid #56D364;border-radius:14px;padding:20px;text-align:center;margin-top:12px"><div style="font-size:36px;margin-bottom:6px">✅</div><div style="font-size:18px;font-weight:700;color:#56D364;margin-bottom:4px">¡Sí podés!</div><div style="font-size:13px;color:#B0BAC8">Tenés ${fmt(libre)} disponibles en ${cat.label}.</div><div style="font-size:13px;color:#B0BAC8;margin-top:4px">Después queda: <strong style="color:#56D364">${fmt(restante)}</strong></div></div>`
+    :`<div style="background:#FF6B6B18;border:2px solid #FF6B6B;border-radius:14px;padding:20px;text-align:center;margin-top:12px"><div style="font-size:36px;margin-bottom:6px">❌</div><div style="font-size:18px;font-weight:700;color:#FF6B6B;margin-bottom:4px">Por ahora no</div><div style="font-size:13px;color:#B0BAC8">Solo tenés ${fmt(Math.max(0,libre))} disponibles en ${cat.label}.</div><div style="font-size:13px;color:#B0BAC8;margin-top:4px">Te faltan <strong style="color:#FF6B6B">${fmt(Math.abs(restante))}</strong></div></div>`;
+}
+
+// ── METAS ─────────────────────────────────────────────────────────────────────
+function openNuevaMeta(){
+  document.getElementById('meta-modal-title').textContent='Nueva meta';
+  document.getElementById('meta-edit-id').value='';document.getElementById('meta-nombre').value='';
+  document.getElementById('meta-objetivo').value='';document.getElementById('meta-mensual').value='';
+  const metaIcons=['🎯','✈️','🚗','🏠','📱','💻','🎓','🏖️','💍','🛒','🎸','🏋️','🐶','👶','🏦','💰'];
+  selectedIcon='🎯';
+  document.getElementById('meta-icon-picker').innerHTML=metaIcons.map(i=>`<span class="icon-opt${i===selectedIcon?' selected':''}" onclick="selectMetaIcon('${i}')">${i}</span>`).join('');
+  openModal('modal-meta');
+}
+function selectMetaIcon(i){selectedIcon=i;document.querySelectorAll('#meta-icon-picker .icon-opt').forEach(el=>{el.className='icon-opt'+(el.textContent===i?' selected':'');});}
+function saveMeta(){
+  const nombre=document.getElementById('meta-nombre').value.trim();
+  const objetivo=parseFloat(document.getElementById('meta-objetivo').value)||0;
+  if(!nombre||!objetivo)return;
+  if(!STATE.metas)STATE.metas=[];
+  const mensual=parseFloat(document.getElementById('meta-mensual').value)||0;
+  STATE.metas.push({id:'meta_'+Date.now(),nombre,objetivo,icon:selectedIcon,montoMensual:mensual,depositos:[],creadaEl:now.toISOString().slice(0,10)});
+  saveState();closeModal('modal-meta');renderMetas();
+}
+function deleteMeta(id){if(!confirm('¿Eliminar esta meta de ahorro?\n\nSe perderán todos los depósitos registrados. Esta acción no se puede deshacer.'))return;STATE.metas=STATE.metas.filter(m=>m.id!==id);saveState();renderMetas();}
+function openDeposito(metaId){
+  const meta=STATE.metas.find(m=>m.id===metaId);
+  document.getElementById('deposito-title').textContent='💰 Depositar en: '+meta.nombre;
+  document.getElementById('deposito-meta-id').value=metaId;
+  document.getElementById('deposito-monto').value='';document.getElementById('deposito-entidad').value='';
+  document.getElementById('deposito-fecha').value=now.toISOString().slice(0,10);document.getElementById('deposito-nota').value='';
+  openModal('modal-deposito');
+}
+function saveDeposito(){
+  const monto=parseFloat(document.getElementById('deposito-monto').value);
+  const entidad=document.getElementById('deposito-entidad').value.trim();
+  if(!monto||!entidad)return;
+  const meta=STATE.metas.find(m=>m.id===document.getElementById('deposito-meta-id').value);
+  if(meta){meta.depositos.push({id:'dep_'+Date.now(),monto,entidad,fecha:document.getElementById('deposito-fecha').value,nota:document.getElementById('deposito-nota').value});saveState();closeModal('modal-deposito');renderMetas();}
+}
+
+// ── CIERRE DE MES ─────────────────────────────────────────────────────────────
+function checkCierreMes(){
+  const[y,m]=mesActual.split('-').map(Number);
+  const prevMesKey=`${m===1?y-1:y}-${String(m===1?12:m-1).padStart(2,'0')}`;
+  if(STATE.ultimoCierre===prevMesKey)return;
+  const prevData=STATE.meses[prevMesKey];
+  if(!prevData)return;
+  const gastado=prevData.gastos.reduce((s,g)=>s+g.monto,0);
+  const ingreso=prevData.sueldo+prevData.extras.reduce((s,e)=>s+e.monto,0);
+  const ahorro=ingreso-gastado;
+  setTimeout(()=>openCierreMes(prevMesKey,ahorro,ingreso,gastado),800);
+}
+
+function generarAnalisis(mesKey,ahorro,ingreso,gastado){
+  const data=STATE.meses[mesKey];if(!data)return'';
+  const[y,m]=mesKey.split('-');
+  const budgets=data.budgets;const gastosPorCat={};
+  data.gastos.forEach(g=>{gastosPorCat[g.catId]=(gastosPorCat[g.catId]||0)+g.monto;});
+  const excedidas=STATE.cats.filter(c=>(gastosPorCat[c.id]||0)>(budgets[c.id]||0));
+  const enRegla=STATE.cats.filter(c=>(gastosPorCat[c.id]||0)>0&&(gastosPorCat[c.id]||0)<=(budgets[c.id]||0));
+  const mayorGasto=data.gastos.length>0?[...data.gastos].sort((a,b)=>b.monto-a.monto)[0]:null;
+  const imprevistos=gastosPorCat['imprevistos']||0;
+  const mesesAnteriores=Object.keys(STATE.meses).filter(k=>k<mesKey&&STATE.meses[k].gastos.length>0).slice(-3);
+  let html='';
+  if(ahorro>0&&enRegla.length>0){
+    html+=`<div style="background:#56D36415;border:1px solid #56D36440;border-radius:12px;padding:12px;margin-bottom:10px"><div style="font-weight:700;color:#56D364;margin-bottom:6px">✅ ¿Qué salió bien?</div>`;
+    enRegla.slice(0,3).forEach(cat=>{const g=gastosPorCat[cat.id]||0,b=budgets[cat.id]||0;html+=`<div style="font-size:12px;color:#B0BAC8;padding:2px 0">${cat.icon} ${cat.label}: usaste ${Math.round(g/b*100)}%, ahorraste ${fmt(b-g)}</div>`;});
+    html+='</div>';
+  }
+  if(excedidas.length>0){
+    html+=`<div style="background:#FF6B6B15;border:1px solid #FF6B6B40;border-radius:12px;padding:12px;margin-bottom:10px"><div style="font-weight:700;color:#FF6B6B;margin-bottom:6px">⚠️ ¿Dónde estuvo la falla?</div>`;
+    excedidas.forEach(cat=>{const g=gastosPorCat[cat.id]||0,b=budgets[cat.id]||0;html+=`<div style="font-size:12px;color:#B0BAC8;padding:2px 0">${cat.icon} ${cat.label}: te pasaste ${fmt(g-b)}</div>`;});
+    html+='</div>';
+  }
+  if(mayorGasto){const cat=getCat(mayorGasto.catId);html+=`<div style="background:#0D1117;border:1px solid #263150;border-radius:12px;padding:12px;margin-bottom:10px"><div style="font-weight:700;margin-bottom:4px">💸 Mayor gasto del mes</div><div style="font-size:12px;color:#B0BAC8">${cat.icon} ${mayorGasto.desc||cat.label} — <strong style="color:#FF6B6B">${fmt(mayorGasto.monto)}</strong></div></div>`;}
+  if(imprevistos>0)html+=`<div style="background:#FB923C15;border:1px solid #FB923C40;border-radius:12px;padding:12px;margin-bottom:10px"><div style="font-weight:700;color:#FB923C;margin-bottom:4px">🚨 Imprevistos</div><div style="font-size:12px;color:#B0BAC8">Gastaste ${fmt(imprevistos)} en imprevistos (${ingreso>0?Math.round(imprevistos/ingreso*100):0}% de tus ingresos).</div></div>`;
+  if(mesesAnteriores.length>=2){
+    html+=`<div style="background:#A78BFA15;border:1px solid #A78BFA40;border-radius:12px;padding:12px;margin-bottom:10px"><div style="font-weight:700;color:#A78BFA;margin-bottom:6px">🔍 Tus patrones</div>`;
+    STATE.cats.forEach(cat=>{const veces=mesesAnteriores.filter(k=>{const d=STATE.meses[k];const g=d.gastos.filter(x=>x.catId===cat.id).reduce((s,x)=>s+x.monto,0);return g>(d.budgets[cat.id]||0);}).length;if(veces>=2&&excedidas.find(c=>c.id===cat.id))html+=`<div style="font-size:12px;color:#B0BAC8;padding:2px 0">📌 Llevás ${veces+1} meses excediendo ${cat.label}. Considerá subir ese presupuesto.</div>`;});
+    const ahorrosMeses=mesesAnteriores.map(k=>{const d=STATE.meses[k];const g=d.gastos.reduce((s,x)=>s+x.monto,0);const i=d.sueldo+d.extras.reduce((s,x)=>s+x.monto,0);return i-g;});
+    const tendencia=ahorrosMeses[ahorrosMeses.length-1]-ahorrosMeses[0];
+    if(tendencia>0)html+=`<div style="font-size:12px;color:#56D364;padding:2px 0">📈 Tu ahorro viene mejorando. ¡Seguí así!</div>`;
+    else if(tendencia<0)html+=`<div style="font-size:12px;color:#FF6B6B;padding:2px 0">📉 Tu ahorro viene bajando. Revisá tus gastos variables.</div>`;
+    html+='</div>';
+  }
+  return html;
+}
+
+function openCierreMes(mesKey,ahorro,ingreso,gastado){
+  const metas=getMetas();
+  const[y,m]=mesKey.split('-');
+  const mesNombre=MONTHS[parseInt(m)-1]+' '+y;
+  const analisis=generarAnalisis(mesKey,ahorro,ingreso,gastado);
+  let asignaciones=[];
+  if(metas.length>0&&ahorro>0)metas.forEach(meta=>{if(meta.montoMensual>0)asignaciones.push({metaId:meta.id,monto:Math.min(meta.montoMensual,ahorro)});});
+
+  function getDistribuido(){return asignaciones.reduce((s,a)=>s+a.monto,0);}
+
+  function renderCierre(){
+    const distribuido=getDistribuido();const restante=ahorro-distribuido;
+    let html=`<div style="text-align:center;margin-bottom:14px">
+      <div style="font-size:28px;margin-bottom:4px">${ahorro>0?'🎉':'😔'}</div>
+      <div style="font-size:13px;color:#B0BAC8">Cerraste <strong style="color:#E2E8F0">${mesNombre}</strong></div>
+      ${ahorro>0?`<div style="font-size:24px;font-weight:800;color:#56D364;margin:4px 0">${fmt(ahorro)} ahorrados</div>`:`<div style="font-size:15px;font-weight:700;color:#FF6B6B;margin:4px 0">Sin ahorro este mes</div>`}
+    </div>`;
+    if(analisis)html+=`<details style="margin-bottom:12px"><summary style="cursor:pointer;font-size:13px;font-weight:600;color:#4ECDC4;padding:6px 0">📊 Ver análisis del mes</summary><div style="margin-top:8px">${analisis}</div></details>`;
+    if(ahorro>0){
+      html+=`<div style="font-size:13px;font-weight:600;margin-bottom:8px">¿Qué hacés con los ${fmt(ahorro)}?</div>`;
+      metas.forEach(meta=>{
+        const asig=asignaciones.find(a=>a.metaId===meta.id);const val=asig?asig.monto:0;
+        html+=`<div class="distribuir-row"><span style="font-size:18px">${meta.icon}</span><span style="flex:1;font-size:13px;margin-left:6px">${meta.nombre}</span><input type="number" value="${val||''}" placeholder="$0" onchange="window.updateAsig('${meta.id}',this.value)" style="width:90px;background:#0D1117;border:1px solid #263150;border-radius:8px;color:#E2E8F0;padding:6px 8px;font-size:13px;outline:none"></div>`;
+      });
+      html+=`<div class="distribuir-row"><span style="font-size:18px">🔄</span><span style="flex:1;font-size:13px;margin-left:6px">Pasar al mes siguiente <span style="color:#B0BAC8;font-size:11px">(opcional)</span></span><input type="number" id="arrastre-input" value="" placeholder="$0" style="width:90px;background:#0D1117;border:1px solid #263150;border-radius:8px;color:#E2E8F0;padding:6px 8px;font-size:13px;outline:none"></div>`;
+      const rc=restante<0?'#FF6B6B':restante===0?'#56D364':'#F0B429';
+      html+=`<div style="display:flex;justify-content:space-between;padding:8px 12px;background:#0D1117;border-radius:8px;margin-top:8px;font-size:13px"><span style="color:#B0BAC8">Sin asignar:</span><span style="font-weight:700;color:${rc}">${fmt(restante)}</span></div>
+      ${restante<0?'<div style="font-size:11px;color:#FF6B6B;text-align:center;margin-top:4px">⚠️ Estás asignando más de lo que ahorraste</div>':''}
+      <br><button class="btn btn-accent" style="width:100%" ${restante<0?'disabled':''}onclick="confirmarCierre('${mesKey}',${ahorro})">Confirmar y cerrar ${mesNombre}</button>`;
+    }else{html+=`<button class="btn btn-ghost" style="width:100%" onclick="confirmarCierreSinAhorro('${mesKey}')">Entendido, cerrar el mes</button>`;}
+    document.getElementById('cierre-content').innerHTML=html;
+  }
+
+  window.updateAsig=function(metaId,val){
+    const v=parseFloat(val)||0;const idx=asignaciones.findIndex(a=>a.metaId===metaId);
+    if(idx>=0)asignaciones[idx].monto=v;else asignaciones.push({metaId,monto:v});
+    const arr=document.getElementById('arrastre-input');
+    if(arr)arr.value=Math.max(0,ahorro-getDistribuido())||'';
+    renderCierre();
+  };
+  renderCierre();
+  document.getElementById('modal-cierre').className='modal-bg';
+}
+
+function confirmarCierre(mesKey,ahorro){
+  const metas=getMetas();
+  const inputs=document.querySelectorAll('.distribuir-row input[type=number]');
+  let i=0;
+  metas.forEach(meta=>{
+    const monto=parseFloat(inputs[i]?.value)||0;
+    if(monto>0)meta.depositos.push({id:'dep_'+Date.now()+'_'+i,monto,entidad:'Ahorro mensual',fecha:now.toISOString().slice(0,10),nota:`Ahorro de ${MONTHS[parseInt(mesKey.slice(5,7))-1]} ${mesKey.slice(0,4)}`});
+    i++;
+  });
+  const arrastre=parseFloat(document.getElementById('arrastre-input')?.value)||0;
+  if(arrastre>0)getMes(mesActual).extras.push({id:'arrastre_'+Date.now(),tipo:'Arrastre del mes anterior',desc:`Ahorro de ${MONTHS[parseInt(mesKey.slice(5,7))-1]} ${mesKey.slice(0,4)}`,monto:arrastre});
+  STATE.ultimoCierre=mesKey;saveState();closeModal('modal-cierre');render();
+}
+function confirmarCierreSinAhorro(mesKey){STATE.ultimoCierre=mesKey;saveState();closeModal('modal-cierre');render();}
+
+
+
+
+// ── BALANCE CHECK ─────────────────────────────────────────────────────────────
+const CATS_PRESCINDIBLES = ['gustos','ocio','indumentaria','ocio_g'];
+
+function checkBalanceAfterCatEdit(){
+  const s = calcStats(STATE.mesActivo);
+  const totalBudget = s.totalBudget;
+  const presupuesto = STATE.presupuestoTotal;
+  const sueldo = s.ingresoTotal;
+  if(presupuesto === 0 || sueldo === 0) return;
+
+  const diffPresupuesto = totalBudget - presupuesto; // positivo = pasó presupuesto
+  const margen = sueldo - presupuesto; // plata entre sueldo y presupuesto
+  const diffSueldo = totalBudget - sueldo; // positivo = pasó sueldo
+
+  if(diffPresupuesto <= 0) return; // todo bien, no mostrar nada
+
+  // Buscar categoría prescindible con más presupuesto
+  const catSugerida = STATE.cats
+    .filter(c => CATS_PRESCINDIBLES.includes(c.id) || 
+                 c.label.toLowerCase().includes('gusto') || 
+                 c.label.toLowerCase().includes('ocio') ||
+                 c.label.toLowerCase().includes('indumentaria'))
+    .sort((a,b) => (s.m.budgets[b.id]||0) - (s.m.budgets[a.id]||0))[0];
+
+  openBalanceModal(diffPresupuesto, margen, diffSueldo, catSugerida, s);
+}
+
+function openBalanceModal(diffPresupuesto, margen, diffSueldo, catSugerida, s){
+  const esMayorQueSueldo = diffSueldo > 0;
+  let html = '';
+
+  if(esMayorQueSueldo){
+    // CASO CRÍTICO: se pasó del sueldo
+    const recorteMsg = catSugerida 
+      ? `Tu categoría <strong style="color:#E2E8F0">${catSugerida.icon} ${catSugerida.label}</strong> tiene ${fmt(s.m.budgets[catSugerida.id]||0)} asignados — es la más fácil de reducir sin afectar lo esencial.`
+      : 'Revisá tus categorías de gastos variables para encontrar dónde recortar.';
+
+    html = `
+    <div style="background:#FF6B6B18;border:1px solid #FF6B6B44;border-radius:12px;padding:14px;margin-bottom:14px">
+      <div style="font-size:24px;text-align:center;margin-bottom:8px">⚠️</div>
+      <div style="font-weight:700;color:#FF6B6B;text-align:center;margin-bottom:8px">Estás gastando más de lo que ingresa</div>
+      <div style="font-size:13px;color:#B0BAC8;line-height:1.6">
+        Esto genera que en algún momento tengas que recurrir a <strong style="color:#E2E8F0">préstamos o créditos</strong> — y salir de ese círculo cuesta mucho más que entrar.
+      </div>
+    </div>
+
+    <div style="font-size:13px;font-weight:600;color:#E2E8F0;margin-bottom:10px">Dos formas de resolverlo:</div>
+
+    <div style="background:#0D1117;border:1px solid #263150;border-radius:12px;padding:12px;margin-bottom:10px">
+      <div style="font-weight:600;color:#56D364;margin-bottom:4px">💼 Generá más ingresos</div>
+      <div style="font-size:13px;color:#B0BAC8">Un ingreso extra de <strong style="color:#E2E8F0">${fmt(diffSueldo)}</strong> alcanzaría para cubrir este déficit.</div>
+    </div>
+
+    <div style="background:#0D1117;border:1px solid #263150;border-radius:12px;padding:12px;margin-bottom:14px">
+      <div style="font-weight:600;color:#F0B429;margin-bottom:4px">✂️ Recortá en gastos variables</div>
+      <div style="font-size:13px;color:#B0BAC8">${recorteMsg}</div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button class="btn btn-ghost" style="width:100%" onclick="closeModal('modal-balance');setTab('categorias',null)">
+        Voy a ajustar mis categorías
+      </button>
+      <button onclick="confirmarConDeficit()" style="background:none;border:none;color:#9AA3AF;font-size:12px;cursor:pointer;padding:8px;text-align:center;width:100%">
+        Igual quiero continuar (se registrará como déficit)
+      </button>
+    </div>`;
+
+  } else {
+    // CASO MODERADO: pasó el presupuesto pero no el sueldo
+    const margenMsg = margen > 0 
+      ? `Tenés <strong style="color:#56D364">${fmt(margen)}</strong> de margen disponible en tu sueldo.`
+      : '';
+
+    html = `
+    <div style="background:#F0B42918;border:1px solid #F0B42944;border-radius:12px;padding:14px;margin-bottom:14px">
+      <div style="font-size:24px;text-align:center;margin-bottom:8px">⚠️</div>
+      <div style="font-weight:700;color:#F0B429;text-align:center;margin-bottom:6px">Te pasaste del presupuesto en ${fmt(diffPresupuesto)}</div>
+      <div style="font-size:13px;color:#B0BAC8">${margenMsg}</div>
+    </div>
+
+    <div style="font-size:13px;font-weight:600;color:#E2E8F0;margin-bottom:10px">¿Cómo lo resolvés?</div>
+
+    ${margen > 0 ? `
+    <div style="background:#0D1117;border:1px solid #56D36440;border-radius:12px;padding:12px;margin-bottom:10px;cursor:pointer" onclick="ampliarPresupuesto(${diffPresupuesto})">
+      <div style="font-weight:600;color:#56D364;margin-bottom:4px">📈 Ampliar el presupuesto</div>
+      <div style="font-size:13px;color:#B0BAC8">Subir el presupuesto en ${fmt(diffPresupuesto)}. Tu ahorro base pasaría de <strong style="color:#E2E8F0">${fmt(margen)}</strong> a <strong style="color:#F0B429">${fmt(margen-diffPresupuesto)}</strong>.</div>
+      <div style="margin-top:8px;background:#56D36422;border-radius:8px;padding:6px 10px;font-size:12px;color:#56D364;text-align:center">Tocar para aplicar →</div>
+    </div>` : ''}
+
+    <div style="background:#0D1117;border:1px solid #263150;border-radius:12px;padding:12px;margin-bottom:14px;cursor:pointer" onclick="closeModal('modal-balance');setTab('categorias',null)">
+      <div style="font-weight:600;color:#4ECDC4;margin-bottom:4px">✂️ Reducir una categoría</div>
+      <div style="font-size:13px;color:#B0BAC8">Ajustá el monto de alguna categoría para volver al presupuesto.</div>
+      <div style="margin-top:8px;background:#4ECDC422;border-radius:8px;padding:6px 10px;font-size:12px;color:#4ECDC4;text-align:center">Ir a categorías →</div>
+    </div>`;
+  }
+
+  document.getElementById('balance-title').textContent = esMayorQueSueldo ? '⚠️ Déficit detectado' : '⚠️ Presupuesto superado';
+  document.getElementById('balance-content').innerHTML = html;
+  openModal('modal-balance');
+}
+
+function ampliarPresupuesto(monto){
+  STATE.presupuestoTotal += monto;
+  saveState();
+  closeModal('modal-balance');
+  render();
+}
+
+function confirmarConDeficit(){
+  // Create deficit item if not exists
+  const m = getMes();
+  if(!m.tieneDeficit) m.tieneDeficit = true;
+  saveState();
+  closeModal('modal-balance');
+  render();
+}
+
+
+
+function openSobranteModal(sobrante){
+  const metas = getMetas();
+  let html = `
+    <div style="background:#56D36418;border:1px solid #56D36440;border-radius:12px;padding:14px;margin-bottom:14px;text-align:center">
+      <div style="font-size:28px;margin-bottom:6px">💰</div>
+      <div style="font-weight:700;color:#56D364;margin-bottom:4px">¡Te sobran ${fmt(sobrante)}!</div>
+      <div style="font-size:13px;color:#B0BAC8">Asignaste menos de tu presupuesto. ¿Qué hacés con esa plata?</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div style="background:#0D1117;border:1px solid #263150;border-radius:12px;padding:12px;cursor:pointer" onclick="sobranteAhorro(${sobrante})">
+        <div style="font-weight:600;color:#56D364;margin-bottom:4px">💰 Dejarlo como ahorro base</div>
+        <div style="font-size:13px;color:#B0BAC8">Esos ${fmt(sobrante)} quedan fuera del presupuesto de gastos — son tuyos para ahorrar.</div>
+        <div style="margin-top:8px;background:#56D36422;border-radius:8px;padding:6px 10px;font-size:12px;color:#56D364;text-align:center">Tocar para confirmar →</div>
+      </div>
+      <div style="background:#0D1117;border:1px solid #263150;border-radius:12px;padding:12px;cursor:pointer" onclick="closeModal('modal-balance');setTab('categorias',null)">
+        <div style="font-weight:600;color:#4ECDC4;margin-bottom:4px">📂 Sumárselo a una categoría</div>
+        <div style="font-size:13px;color:#B0BAC8">Ampliá el presupuesto de alguna categoría que lo necesite.</div>
+        <div style="margin-top:8px;background:#4ECDC422;border-radius:8px;padding:6px 10px;font-size:12px;color:#4ECDC4;text-align:center">Ir a categorías →</div>
+      </div>
+    </div>`;
+  document.getElementById('balance-title').textContent = '💰 Te sobra plata';
+  document.getElementById('balance-content').innerHTML = html;
+  openModal('modal-balance');
+}
+
+function sobranteAhorro(monto){
+  closeModal('modal-balance');
+  // Continue onboarding
+  obStep++;
+  STATE.onboardingStep = obStep;
+  saveState();
+  renderObStep();
+}
+
+
+// ── INSTALL BANNER ────────────────────────────────────────────────────────────
+let deferredPrompt = null;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  showInstallBanner();
+});
+
+window.addEventListener('appinstalled', () => {
+  dismissInstallBanner();
+  deferredPrompt = null;
+});
+
+function isInstalled(){
+  return window.matchMedia('(display-mode: standalone)').matches ||
+         window.navigator.standalone === true;
+}
+
+function showInstallBanner(){
+  if(isInstalled())return;
+  const dismissed=localStorage.getItem('lm_install_dismissed');
+  if(dismissed)return;
+  const banner=document.getElementById('install-banner');
+  if(banner)banner.className='install-banner';
+}
+
+function dismissInstallBanner(){
+  localStorage.setItem('lm_install_dismissed','1');
+  const banner=document.getElementById('install-banner');
+  if(banner)banner.className='install-banner hidden';
+}
+
+function showInstallInstructions(){
+  const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent);
+  const isAndroid=/Android/.test(navigator.userAgent);
+  let html='';
+  if(deferredPrompt){
+    // Chrome Android — can trigger native install
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(()=>{dismissInstallBanner();});
+    return;
+  } else if(isIOS){
+    html=`
+      <div style="text-align:center;margin-bottom:16px;font-size:13px;color:#B0BAC8">Seguí estos pasos en Safari:</div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;gap:12px;align-items:center;padding:10px;background:#0D1117;border-radius:10px">
+          <span style="font-size:24px">1️⃣</span>
+          <div style="font-size:13px;color:#E2E8F0">Tocá el botón <strong>Compartir</strong> <span style="font-size:16px">⬆️</span> abajo en Safari</div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:center;padding:10px;background:#0D1117;border-radius:10px">
+          <span style="font-size:24px">2️⃣</span>
+          <div style="font-size:13px;color:#E2E8F0">Buscá <strong>"Agregar a pantalla de inicio"</strong></div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:center;padding:10px;background:#0D1117;border-radius:10px">
+          <span style="font-size:24px">3️⃣</span>
+          <div style="font-size:13px;color:#E2E8F0">Tocá <strong>Agregar</strong> — ¡listo!</div>
+        </div>
+      </div>`;
+  } else {
+    html=`
+      <div style="text-align:center;margin-bottom:16px;font-size:13px;color:#B0BAC8">Seguí estos pasos en Chrome:</div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;gap:12px;align-items:center;padding:10px;background:#0D1117;border-radius:10px">
+          <span style="font-size:24px">1️⃣</span>
+          <div style="font-size:13px;color:#E2E8F0">Tocá los <strong>tres puntitos</strong> ⋮ arriba a la derecha</div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:center;padding:10px;background:#0D1117;border-radius:10px">
+          <span style="font-size:24px">2️⃣</span>
+          <div style="font-size:13px;color:#E2E8F0">Tocá <strong>"Agregar a pantalla de inicio"</strong></div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:center;padding:10px;background:#0D1117;border-radius:10px">
+          <span style="font-size:24px">3️⃣</span>
+          <div style="font-size:13px;color:#E2E8F0">Tocá <strong>Agregar</strong> — ¡listo!</div>
+        </div>
+      </div>
+      <div style="margin-top:14px;padding:10px;background:#4ECDC415;border:1px solid #4ECDC440;border-radius:10px;font-size:12px;color:#4ECDC4;text-align:center">
+        La próxima vez que la abrás se ve como una app nativa, sin la barra de Chrome 🎉
+      </div>`;
+  }
+  document.getElementById('install-instructions').innerHTML=html;
+  openModal('modal-install');
+}
+
+// Show banner after app loads if not installed
+setTimeout(()=>{
+  if(!isInstalled()&&currentUser){
+    const dismissed=localStorage.getItem('lm_install_dismissed');
+    if(!dismissed)showInstallBanner();
+  }
+},3000);
+
+
+// ── ONBOARDING ────────────────────────────────────────────────────────────────
+const OB_STEPS = [
+  {
+    icon: '🪙',
+    title: '¡Bienvenido a LibreMente!',
+    desc: 'En menos de 3 minutos vas a tener tu presupuesto armado y el control de tu plata en la mano.',
+    btn: 'Empezar',
+    render: () => `
+      <div class="ob-icon">🪙</div>
+      <div class="ob-title">¡Bienvenido a<br>LibreMente!</div>
+      <div class="ob-desc">En menos de 3 minutos vas a tener tu presupuesto armado y el control de tu plata en la mano.<br><br>Sin ser contador. Sin complicaciones.</div>
+    `,
+    btn2: null,
+    onNext: () => true
+  },
+  {
+    render: () => `
+      <div class="ob-icon">💼</div>
+      <div class="ob-title">¿Cuánto ganás por mes?</div>
+      <div class="ob-desc">Poné tu sueldo o un estimado. Podés cambiarlo cuando quieras.</div>
+      <div class="ob-input-area">
+        <div class="ob-input-label">Sueldo mensual ($)</div>
+        <input class="input" type="number" id="ob-sueldo" placeholder="Ej: 500000" style="font-size:20px;font-weight:700;text-align:center"
+          oninput="updateObSueldoPreview()">
+        <div class="ob-preview" id="ob-sueldo-preview">Ingresá tu sueldo para continuar</div>
+      </div>
+    `,
+    btn: 'Continuar',
+    btn2: null,
+    onNext: () => {
+      const v = parseFloat(document.getElementById('ob-sueldo')?.value);
+      if(!v || v <= 0){ alert('Ingresá tu sueldo para continuar.'); return false; }
+      getMes().sueldo = v;
+      saveState();
+      return true;
+    }
+  },
+  {
+    render: () => {
+      const sueldo = getMes().sueldo || 0;
+      return `
+      <div class="ob-icon">🎯</div>
+      <div class="ob-title">¿Cuánto querés gastar este mes?</div>
+      <div class="ob-desc">Este es tu presupuesto general. Puede ser igual a tu sueldo o menos — lo que sobre es tuyo para ahorrar.</div>
+      <div class="ob-input-area">
+        <div class="ob-input-label">Presupuesto mensual ($)</div>
+        <input class="input" type="number" id="ob-presupuesto" placeholder="Ej: ${Math.round(sueldo*0.8)}" 
+          style="font-size:20px;font-weight:700;text-align:center" value="${sueldo}"
+          oninput="updateObPresupuestoPreview()">
+        <div class="ob-budget-bar" style="margin-top:12px"><div class="ob-budget-fill" id="ob-pres-fill" style="width:100%;background:#4ECDC4"></div></div>
+        <div class="ob-preview" id="ob-pres-preview"></div>
+      </div>`;
+    },
+    btn: 'Continuar',
+    btn2: null,
+    onNext: () => {
+      const v = parseFloat(document.getElementById('ob-presupuesto')?.value);
+      if(!v || v <= 0){ alert('Ingresá un presupuesto para continuar.'); return false; }
+      STATE.presupuestoTotal = v;
+      saveState();
+      return true;
+    }
+  },
+  {
+    render: () => {
+      const presupuesto = STATE.presupuestoTotal || 0;
+      const catsHtml = STATE.cats.map((cat,i) => `
+        <div class="ob-cat-item" id="ob-cat-${cat.id}">
+          <span style="font-size:20px">${cat.icon}</span>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:10px;color:#9AA3AF;margin-bottom:2px">Nombre (tocá para editar)</div>
+            <input class="ob-cat-name" value="${cat.label}" 
+              onchange="updateObCatName('${cat.id}',this.value)"
+              onfocus="this.style.borderBottom='1px solid #4ECDC4'"
+              onblur="this.style.borderBottom='1px solid transparent'"
+              style="border-bottom:1px solid transparent;width:100%"
+              placeholder="Nombre de la categoría">
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0">
+            <div style="font-size:10px;color:#9AA3AF">Presupuesto</div>
+            <input class="ob-cat-budget-input" type="number" placeholder="$0" value="${cat.budget||''}"
+              onchange="updateObCatBudget('${cat.id}',this.value)" oninput="updateObCatBudget('${cat.id}',this.value)">
+          </div>
+          <button onclick="removeObCat('${cat.id}')" style="background:none;border:none;color:#9AA3AF;cursor:pointer;font-size:20px;padding:0 0 0 6px;flex-shrink:0">×</button>
+        </div>`).join('');
+      return `
+      <div class="ob-icon" style="font-size:40px;margin-bottom:12px">📂</div>
+      <div class="ob-title" style="font-size:20px">Armá tus categorías</div>
+      <div class="ob-desc" style="font-size:13px;margin-bottom:12px">Asignale un monto a cada una. Podés renombrarlas, borrarlas o agregar nuevas.</div>
+      <div class="ob-input-area" style="padding:12px">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:#B0BAC8;margin-bottom:8px">
+          <span>Presupuesto: <strong style="color:#E2E8F0">${fmt(presupuesto)}</strong></span>
+          <span id="ob-cats-restante">Asignado: ${fmt(0)}</span>
+        </div>
+        <div class="ob-budget-bar"><div class="ob-budget-fill" id="ob-cats-fill" style="width:0%;background:#4ECDC4"></div></div>
+        <div style="margin-top:12px" class="ob-cat-list" id="ob-cat-list">${catsHtml}</div>
+        <button class="ob-add-cat" onclick="addObCat()">+ Agregar categoría</button>
+      </div>`;
+    },
+    btn: 'Continuar',
+    btn2: null,
+    onNext: () => {
+      // Save budgets from onboarding inputs
+      STATE.cats.forEach(cat => {
+        const input = document.querySelector(`#ob-cat-${cat.id} .ob-cat-budget-input`);
+        if(input) {
+          const v = parseFloat(input.value) || 0;
+          cat.budget = v;
+          getMes().budgets[cat.id] = v;
+        }
+      });
+      saveState();
+      // Check balance before continuing
+      const totalBudget = STATE.cats.reduce((s,c)=>s+(getMes().budgets[c.id]||0),0);
+      const presupuesto = STATE.presupuestoTotal;
+      const sueldo = getMes().sueldo || 0;
+      const diff = totalBudget - presupuesto;
+      const margen = sueldo - presupuesto;
+      const diffSueldo = totalBudget - sueldo;
+      if(diff > 0){
+        const s = calcStats(STATE.mesActivo);
+        const catSugerida = STATE.cats
+          .filter(c => c.label.toLowerCase().includes('gusto') || 
+                       c.label.toLowerCase().includes('ocio') ||
+                       c.label.toLowerCase().includes('indumentaria'))
+          .sort((a,b)=>(s.m.budgets[b.id]||0)-(s.m.budgets[a.id]||0))[0];
+        openBalanceModal(diff, margen, diffSueldo, catSugerida, s);
+        return false; // don't advance yet
+      }
+      if(diff < 0 && presupuesto > 0){
+        // Sobrante — ask what to do
+        openSobranteModal(Math.abs(diff));
+        return false;
+      }
+      return true;
+    }
+  },
+  {
+    render: () => `
+      <div class="ob-icon">🎉</div>
+      <div class="ob-title">¡Todo listo!</div>
+      <div class="ob-desc">Tu presupuesto está armado. Ahora cada vez que tengas un gasto, tocá el botón <strong style="color:#4ECDC4">+</strong> y registralo.<br><br>La app hace el resto — te avisa cuando te acercás al límite y te muestra cuánto vas a ahorrar.</div>
+      <div style="background:#1C2333;border:1px solid #263150;border-radius:14px;padding:16px;text-align:center">
+        <div style="font-size:32px;margin-bottom:8px">+</div>
+        <div style="font-size:13px;color:#B0BAC8">Este botón es tu mejor amigo.<br>Usalo cada vez que gastés algo.</div>
+      </div>
+    `,
+    btn: '¡Empezar a usar LibreMente!',
+    btn2: null,
+    onNext: () => true
+  }
+];
+
+let obStep = 0;
+
+function updateObSteps(){
+  for(let i=0;i<5;i++){
+    const el=document.getElementById(`ob-s${i+1}`);
+    if(!el)continue;
+    if(i<obStep)el.className='ob-step done';
+    else if(i===obStep)el.className='ob-step active';
+    else el.className='ob-step';
+  }
+  document.getElementById('ob-step-label').textContent=`${obStep+1} de 5`;
+}
+
+function renderObStep(){
+  const step=OB_STEPS[obStep];
+  document.getElementById('ob-body').innerHTML=step.render();
+  document.getElementById('ob-footer').innerHTML=`
+    <button class="ob-btn ob-btn-primary" onclick="obNext()">${step.btn||'Continuar'}</button>
+    ${obStep>0?`<button class="ob-btn ob-btn-secondary" onclick="obPrev()">← Atrás</button>`:''}
+  `;
+  updateObSteps();
+  // Init previews
+  if(obStep===2) updateObPresupuestoPreview();
+  if(obStep===3) updateObCatsRestante();
+}
+
+function updateObSueldoPreview(){
+  const v=parseFloat(document.getElementById('ob-sueldo')?.value)||0;
+  const el=document.getElementById('ob-sueldo-preview');
+  if(!el)return;
+  if(v>0){
+    el.innerHTML=`Si gastás menos de ${fmt(v)}, la diferencia es tuya 💰`;
+    getMes().sueldo=v;
+    STATE.onboardingStep=obStep;
+    saveState();
+  } else el.textContent='Ingresá tu sueldo para continuar';
+}
+
+function updateObPresupuestoPreview(){
+  const sueldo=getMes().sueldo||0;
+  const v=parseFloat(document.getElementById('ob-presupuesto')?.value)||0;
+  const fill=document.getElementById('ob-pres-fill');
+  const preview=document.getElementById('ob-pres-preview');
+  if(!fill||!preview)return;
+  const pct=sueldo>0?Math.min(100,Math.round(v/sueldo*100)):0;
+  fill.style.width=pct+'%';
+  fill.style.background=v>sueldo?'#FF6B6B':v===sueldo?'#F0B429':'#4ECDC4';
+  const ahorro=sueldo-v;
+  if(v>sueldo)preview.innerHTML=`<span style="color:#FF6B6B">⚠️ Superás tu sueldo en ${fmt(v-sueldo)}</span>`;
+  else if(ahorro>0)preview.innerHTML=`💰 Ahorro base garantizado: <strong style="color:#56D364">${fmt(ahorro)}</strong>`;
+  else preview.innerHTML=`Usás el 100% del sueldo — sin ahorro base`;
+  if(v>0){STATE.presupuestoTotal=v;STATE.onboardingStep=obStep;saveState();}
+}
+
+function updateObCatBudget(catId, val){
+  const v=parseFloat(val)||0;
+  const cat=getCat(catId);
+  if(cat)cat.budget=v;
+  updateObCatsRestante();
+}
+
+function updateObCatName(catId, val){
+  const cat=getCat(catId);
+  if(cat)cat.label=val;
+}
+
+function updateObCatsRestante(){
+  const presupuesto=STATE.presupuestoTotal||0;
+  const asignado=STATE.cats.reduce((s,cat)=>{
+    const input=document.querySelector(`#ob-cat-${cat.id} .ob-cat-budget-input`);
+    return s+(parseFloat(input?.value)||cat.budget||0);
+  },0);
+  const fill=document.getElementById('ob-cats-fill');
+  const label=document.getElementById('ob-cats-restante');
+  if(!fill||!label)return;
+  const pct=presupuesto>0?Math.min(100,Math.round(asignado/presupuesto*100)):0;
+  fill.style.width=pct+'%';
+  fill.style.background=asignado>presupuesto?'#FF6B6B':asignado===presupuesto?'#56D364':'#4ECDC4';
+  const restante=presupuesto-asignado;
+  if(asignado>presupuesto)label.innerHTML=`<span style="color:#FF6B6B">⚠️ Te pasaste ${fmt(asignado-presupuesto)}</span>`;
+  else if(restante>0)label.innerHTML=`Libre: <strong style="color:#F0B429">${fmt(restante)}</strong>`;
+  else label.innerHTML=`<span style="color:#56D364">✅ Presupuesto completo</span>`;
+}
+
+function removeObCat(catId){
+  STATE.cats=STATE.cats.filter(c=>c.id!==catId);
+  const el=document.getElementById(`ob-cat-${catId}`);
+  if(el)el.remove();
+  updateObCatsRestante();
+}
+
+function addObCat(){
+  const nombre=prompt('Nombre de la nueva categoría:');
+  if(!nombre)return;
+  const id='cat_'+Date.now();
+  const COLORS=["#FF6B6B","#4ECDC4","#A78BFA","#FFD93D","#F97316","#60A5FA","#34D399","#F472B6","#FB923C","#56D364"];
+  STATE.cats.push({id,label:nombre,icon:'📦',color:COLORS[Math.floor(Math.random()*COLORS.length)],budget:0,subs:[]});
+  const list=document.getElementById('ob-cat-list');
+  if(list){
+    const div=document.createElement('div');
+    div.className='ob-cat-item';div.id=`ob-cat-${id}`;
+    div.innerHTML=`<span style="font-size:20px">📦</span>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:10px;color:#9AA3AF;margin-bottom:2px">Nombre (tocá para editar)</div>
+        <input class="ob-cat-name" value="${nombre}" onchange="updateObCatName('${id}',this.value)"
+          onfocus="this.style.borderBottom='1px solid #4ECDC4'" onblur="this.style.borderBottom='1px solid transparent'"
+          style="border-bottom:1px solid transparent;width:100%" placeholder="Nombre de la categoría">
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0">
+        <div style="font-size:10px;color:#9AA3AF">Presupuesto</div>
+        <input class="ob-cat-budget-input" type="number" placeholder="$0"
+          onchange="updateObCatBudget('${id}',this.value)" oninput="updateObCatBudget('${id}',this.value)">
+      </div>
+      <button onclick="removeObCat('${id}')" style="background:none;border:none;color:#9AA3AF;cursor:pointer;font-size:20px;padding:0 0 0 6px;flex-shrink:0">×</button>`;
+    list.appendChild(div);
+  }
+  updateObCatsRestante();
+}
+
+function obNext(){
+  const step=OB_STEPS[obStep];
+  if(step.onNext&&!step.onNext())return;
+  if(obStep===OB_STEPS.length-1){
+    finishOnboarding();return;
+  }
+  obStep++;
+  STATE.onboardingStep=obStep;
+  saveState();
+  renderObStep();
+}
+
+function obPrev(){
+  if(obStep>0){obStep--;renderObStep();}
+}
+
+function finishOnboarding(){
+  STATE.onboardingDone=true;
+  saveState();
+  document.getElementById('onboarding-screen').className='onboarding-screen hidden';
+  render();
+  // Show first tooltip after a second
+  setTimeout(()=>showTooltip('fab'),1000);
+  setTimeout(()=>showTooltip('presupuesto'),3000);
+}
+
+function showOnboarding(){
+  obStep=STATE.onboardingStep||0;
+  document.getElementById('onboarding-screen').className='onboarding-screen';
+  renderObStep();
+}
+
+// ── TOOLTIPS ──────────────────────────────────────────────────────────────────
+const TOOLTIPS = {
+  fab: {
+    icon: '💸',
+    title: 'Registrá tus gastos acá',
+    desc: 'Cada vez que gastés algo, tocá este botón + y registralo. Es el hábito más importante para que la app funcione.'
+  },
+  check: {
+    icon: '🔍',
+    title: '¿Puedo gastar?',
+    desc: 'Antes de comprar algo, consultá acá. Te digo en el momento si tenés plata disponible en esa categoría o no.'
+  },
+  metas: {
+    icon: '🎯',
+    title: 'Tus metas de ahorro',
+    desc: 'Guardá plata para algo especial — vacaciones, un auto, lo que quieras. Al cerrar el mes podés enviar tu ahorro acá.'
+  },
+  proyeccion: {
+    icon: '📈',
+    title: 'Proyección',
+    desc: 'Te muestro cuánto vas a ahorrar en los próximos meses si seguís gastando como ahora. Se actualiza en tiempo real.'
+  },
+  categorias: {
+    icon: '📂',
+    title: 'Tus categorías',
+    desc: 'Acá ves cuánto gastaste y cuánto te queda en cada categoría. Podés editar los montos cuando quieras.'
+  },
+  presupuesto: {
+    icon: '✏️',
+    title: 'Editá tu presupuesto acá',
+    desc: 'Tocando este botón podés cambiar tu presupuesto mensual cuando quieras. No hace falta arrancar de cero.'
+  },
+  perfil: {
+    icon: '👤',
+    title: 'Tu perfil',
+    desc: 'Acá podés cambiar tu moneda, tu contraseña y otras preferencias de tu cuenta.'
+  }
+};
+
+function showTooltip(key){
+  if(!STATE.tooltipsSeen)STATE.tooltipsSeen={};
+  if(STATE.tooltipsSeen[key])return;
+  const tt=TOOLTIPS[key];
+  if(!tt)return;
+  document.getElementById('tt-icon').textContent=tt.icon;
+  document.getElementById('tt-title').textContent=tt.title;
+  document.getElementById('tt-desc').textContent=tt.desc;
+  document.getElementById('tooltip-overlay').className='tooltip-overlay';
+  window._currentTooltip=key;
+}
+
+function closeTooltip(){
+  if(!STATE.tooltipsSeen)STATE.tooltipsSeen={};
+  if(window._currentTooltip)STATE.tooltipsSeen[window._currentTooltip]=true;
+  document.getElementById('tooltip-overlay').className='tooltip-overlay hidden';
+  saveState();
+}
+
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+(async()=>{
+  const{data:{session}}=await sb.auth.getSession();
+  if(session){await initApp(session.user);}
+  sb.auth.onAuthStateChange(async(event,session)=>{
+    if(event==='PASSWORD_RECOVERY'){
+      document.getElementById('auth-screen').className='auth-screen hidden';
+      document.getElementById('reset-screen').className='auth-screen';
+    } else if(event==='SIGNED_IN'&&session){
+      document.getElementById('reset-screen').className='auth-screen hidden';
+      await initApp(session.user);
+    }
+  });
+})();
+</script>
+
+<!-- ONBOARDING -->
+<div id="onboarding-screen" class="onboarding-screen hidden">
+  <div class="ob-header">
+    <div class="ob-steps">
+      <div class="ob-step active" id="ob-s1"></div>
+      <div class="ob-step" id="ob-s2"></div>
+      <div class="ob-step" id="ob-s3"></div>
+      <div class="ob-step" id="ob-s4"></div>
+      <div class="ob-step" id="ob-s5"></div>
+    </div>
+    <div style="font-size:12px;color:#9AA3AF" id="ob-step-label">1 de 5</div>
+  </div>
+  <div class="ob-body" id="ob-body"></div>
+  <div class="ob-footer" id="ob-footer"></div>
+</div>
+
+<!-- TOOLTIP OVERLAY -->
+<div id="tooltip-overlay" class="tooltip-overlay hidden">
+  <div class="tooltip-card">
+    <div class="tooltip-icon" id="tt-icon"></div>
+    <div class="tooltip-title" id="tt-title"></div>
+    <div class="tooltip-desc" id="tt-desc"></div>
+    <button class="tooltip-btn" onclick="closeTooltip()">¡Entendido!</button>
+  </div>
+</div>
+
+
+<!-- Modal Deficit / Sobrante -->
+<div id="modal-balance" class="modal-bg hidden">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-title"><span id="balance-title">Revisá tu presupuesto</span>
+      <button class="close-btn" onclick="closeModal('modal-balance')">×</button></div>
+    <div id="balance-content"></div>
+  </div>
+</div>
+
+<!-- INSTALL BANNER -->
+<div id="install-banner" class="install-banner hidden">
+  <div class="install-banner-inner">
+    <div class="install-banner-icon">📲</div>
+    <div class="install-banner-text">
+      <div class="install-banner-title">Instalá LibreMente en tu celu</div>
+      <div class="install-banner-desc" id="install-banner-desc">Para una mejor experiencia sin la barra del navegador</div>
+    </div>
+    <button class="install-banner-btn" id="install-btn" onclick="showInstallInstructions()">Instalar</button>
+    <button class="install-banner-close" onclick="dismissInstallBanner()">×</button>
+  </div>
+</div>
+
+<!-- INSTALL INSTRUCTIONS MODAL -->
+<div id="modal-install" class="modal-bg hidden">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-title">📲 Instalá LibreMente <button class="close-btn" onclick="closeModal('modal-install')">×</button></div>
+    <div id="install-instructions"></div>
+    <button class="btn btn-accent" style="width:100%;margin-top:16px" onclick="closeModal('modal-install')">¡Entendido!</button>
+  </div>
+</div>
+
+<!-- MODAL: Perfil de usuario -->
+<div id="modal-perfil" class="modal-bg hidden">
+  <div class="modal">
+    <div class="modal-title">👤 Mi perfil <button class="close-btn" onclick="closeModal('modal-perfil')">×</button></div>
+    <div id="perfil-content"></div>
+  </div>
+</div>
+</body>
+</html>
